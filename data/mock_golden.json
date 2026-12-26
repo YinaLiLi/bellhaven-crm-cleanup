@@ -1,0 +1,306 @@
+{
+  "crm_only": [
+    "acct-0034",
+    "acct-0035",
+    "acct-0036",
+    "acct-0037",
+    "acct-0038"
+  ],
+  "duplicates": [
+    {
+      "loser": "acct-0003",
+      "slug": "bellhaven-at-sycamore-ridge",
+      "survivor": "acct-0002"
+    },
+    {
+      "loser": "acct-0008",
+      "slug": "bellhaven-gardens-of-monroe",
+      "survivor": "acct-0007"
+    },
+    {
+      "loser": "acct-0013",
+      "slug": "bellhaven-of-carlisle",
+      "survivor": "acct-0012"
+    }
+  ],
+  "locations": {
+    "amberly-manor": {
+      "account_id": "acct-0001",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-at-sycamore-ridge": {
+      "account_id": "acct-0002",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-at-union-square": {
+      "account_id": "acct-0004",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-court-of-altoona": {
+      "account_id": "acct-0005",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-crossings-of-lima": {
+      "account_id": "acct-0006",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-gardens-of-monroe": {
+      "account_id": "acct-0007",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-healthcare-centre-of-ashland": {
+      "account_id": "acct-0009",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-ashtabula": {
+      "account_id": "acct-0010",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-batavia": {
+      "account_id": "acct-0011",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-carlisle": {
+      "account_id": "acct-0012",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-chagrin-falls": {
+      "account_id": "acct-0014",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-chesterton": {
+      "account_id": "acct-0015",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-defiance": {
+      "account_id": "acct-0016",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-goshen": {
+      "account_id": "acct-0017",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-kalamazoo": {
+      "account_id": "acct-0018",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-kettering": {
+      "account_id": "acct-0019",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-maplewood": {
+      "account_id": "acct-0020",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-marietta": {
+      "account_id": "acct-0021",
+      "class": "clean",
+      "fix_kinds": []
+    },
+    "bellhaven-of-marion": {
+      "account_id": "acct-0022",
+      "class": "fix",
+      "fix_kinds": [
+        "name"
+      ]
+    },
+    "bellhaven-of-meadville": {
+      "account_id": "acct-0023",
+      "class": "fix",
+      "fix_kinds": [
+        "name"
+      ]
+    },
+    "bellhaven-of-new-carlisle": {
+      "account_id": "acct-0024",
+      "class": "fix",
+      "fix_kinds": [
+        "name"
+      ]
+    },
+    "bellhaven-of-owosso": {
+      "account_id": "acct-0025",
+      "class": "fix",
+      "fix_kinds": [
+        "name"
+      ]
+    },
+    "bellhaven-of-port-clinton": {
+      "account_id": "acct-0026",
+      "class": "fix",
+      "fix_kinds": [
+        "name"
+      ]
+    },
+    "bellhaven-of-portsmouth": {
+      "account_id": "acct-0027",
+      "class": "fix",
+      "fix_kinds": [
+        "parent"
+      ]
+    },
+    "bellhaven-of-saline": {
+      "account_id": "acct-0028",
+      "class": "fix",
+      "fix_kinds": [
+        "parent"
+      ]
+    },
+    "bellhaven-of-tiffin": {
+      "account_id": "acct-0029",
+      "class": "fix",
+      "fix_kinds": [
+        "parent_chow"
+      ]
+    },
+    "bellhaven-of-wooster": {
+      "account_id": "acct-0030",
+      "class": "fix",
+      "fix_kinds": [
+        "parent_chow"
+      ]
+    },
+    "bellhaven-of-zanesville": {
+      "account_id": "acct-0031",
+      "class": "fix",
+      "fix_kinds": [
+        "fields"
+      ]
+    },
+    "bellhaven-rehabilitation-nursing-of-grove-city": {
+      "account_id": "acct-0032",
+      "class": "fix",
+      "fix_kinds": [
+        "fields"
+      ]
+    },
+    "bellhaven-shores-of-erie": {
+      "account_id": "acct-0033",
+      "class": "fix",
+      "fix_kinds": [
+        "fields"
+      ]
+    },
+    "bellhaven-terrace-of-akron": {
+      "account_id": null,
+      "class": "create",
+      "fix_kinds": []
+    },
+    "bellhaven-willow-creek": {
+      "account_id": null,
+      "class": "create",
+      "fix_kinds": []
+    },
+    "bellhaven-woods-of-toledo": {
+      "account_id": null,
+      "class": "create",
+      "fix_kinds": []
+    },
+    "the-arbors-at-bellhaven-dayton": {
+      "account_id": null,
+      "class": "create",
+      "fix_kinds": []
+    }
+  },
+  "other_accounts": [
+    "sunrise-hq",
+    "carefirst-hq",
+    "acct-0039",
+    "acct-0040",
+    "acct-0041",
+    "acct-0042",
+    "acct-0043",
+    "acct-0044",
+    "acct-0045",
+    "acct-0046",
+    "acct-0047",
+    "acct-0048",
+    "acct-0049",
+    "acct-0050",
+    "acct-0051",
+    "acct-0052",
+    "acct-0053",
+    "acct-0054",
+    "acct-0055",
+    "acct-0056",
+    "acct-0057",
+    "acct-0058",
+    "acct-0059",
+    "acct-0060",
+    "acct-0061",
+    "acct-0062",
+    "acct-0063",
+    "acct-0064",
+    "acct-0065",
+    "acct-0066",
+    "acct-0067",
+    "acct-0068",
+    "acct-0069",
+    "acct-0070",
+    "acct-0071",
+    "acct-0072",
+    "acct-0073",
+    "acct-0074",
+    "acct-0075",
+    "acct-0076",
+    "acct-0077",
+    "acct-0078",
+    "acct-0079",
+    "acct-0080",
+    "acct-0081",
+    "acct-0082",
+    "acct-0083",
+    "acct-0084",
+    "acct-0085",
+    "acct-0086",
+    "acct-0087",
+    "acct-0088",
+    "acct-0089",
+    "acct-0090",
+    "acct-0091",
+    "acct-0092",
+    "acct-0093",
+    "acct-0094",
+    "acct-0095",
+    "acct-0096",
+    "acct-0097",
+    "acct-0098",
+    "acct-0099",
+    "acct-0100",
+    "acct-0101",
+    "acct-0102",
+    "acct-0103",
+    "acct-0104",
+    "acct-0105",
+    "acct-0106",
+    "acct-0107",
+    "acct-0108",
+    "acct-0109",
+    "acct-0110",
+    "acct-0111",
+    "acct-0112",
+    "acct-0113",
+    "acct-0114",
+    "acct-0115",
+    "acct-0116",
+    "acct-0117"
+  ],
+  "parent_account_id": "bellhaven-hq"
+}
