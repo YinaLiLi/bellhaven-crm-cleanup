@@ -12,13 +12,18 @@ The detail page is server-rendered HTML with a stable structure:
 
 Parsing reads the <dt>/<dd> pairs by label rather than by position, so
 an extra field or a reordered page does not silently shift values into
-the wrong columns. Anything missing is left as None here and caught by
-schema validation downstream - the parser never guesses.
+the wrong columns.
+
+The scraper preserves the page exactly as it presents it. The Address
+block is stored whole, as one text, exactly as printed - splitting it
+into street/city/state/ZIP is a format decision and belongs to the
+preparation step inside matching (src/matching/prepare.py), never to
+the scraper. Anything missing
+is left as None here and caught by schema validation downstream - the
+parser never guesses.
 """
 
 from __future__ import annotations
-
-import re
 
 from bs4 import BeautifulSoup
 
@@ -38,44 +43,21 @@ def _detail_map(soup: BeautifulSoup) -> dict[str, object]:
         if badges:
             fields[label] = badges
         else:
-            # <br> separates street from "City, ST ZIP" in the address.
+            # <br> separates the lines of a block (e.g. street /
+            # "City, ST ZIP"); the block is kept whole, lines intact.
             fields[label] = dd.get_text(separator="\n").strip()
     return fields
-
-
-def _split_address(address_text: str) -> dict:
-    """Split '1800 N Blanchard St\\nFindlay, OH 45840' into parts.
-
-    Returns street/city/state/zip keys; anything that does not match the
-    expected shape is left in the raw string with parsed parts as None,
-    so validation can quarantine the record instead of storing a guess.
-    """
-    parts = {"street": None, "city": None, "state": None, "zip": None,
-             "raw": address_text}
-    lines = [ln.strip() for ln in address_text.split("\n") if ln.strip()]
-    if len(lines) >= 2:
-        parts["street"] = lines[0]
-        m = re.match(r"^(?P<city>.+?),\s*(?P<state>[A-Za-z]{2})\s+"
-                     r"(?P<zip>\d{5}(?:-\d{4})?)$", lines[-1])
-        if m:
-            parts.update(m.groupdict())
-    return parts
 
 
 def parse_detail_page(html: str, source_url: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
     h1 = soup.find("h1")
     fields = _detail_map(soup)
-    address = _split_address(fields.get("Address", "") or "")
     slug = source_url.rstrip("/").rsplit("/", 1)[-1]
     return {
         "slug": slug,
         "name": h1.get_text(strip=True) if h1 else None,
-        "street": address["street"],
-        "city": address["city"],
-        "state": address["state"],
-        "zip": address["zip"],
-        "address_raw": address["raw"],
+        "address": fields.get("Address"),
         "care_offerings": fields.get("Care Offerings", []),
         "administrator": fields.get("Administrator"),
         "phone": fields.get("Phone"),

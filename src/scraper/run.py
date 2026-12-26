@@ -1,5 +1,7 @@
-"""Pipeline entry point: discover -> fetch -> parse -> normalize ->
-validate -> dedupe -> store.
+"""Pipeline entry point: discover -> fetch -> parse -> validate ->
+dedupe -> store. The output is the page's own content, preserved;
+splitting and formatting happen later, in matching's preparation
+step (src/matching/prepare.py).
 
 Run it with:  python -m src.scraper.run
 
@@ -20,7 +22,6 @@ from datetime import datetime, timezone
 from . import config
 from .discover import discover_detail_urls
 from .fetch import Fetcher
-from .normalize import normalize_record
 from .parse import parse_detail_page
 from .schema import validate_record
 from .store import write_outputs
@@ -36,8 +37,7 @@ def run() -> dict:
 
     for url in urls:
         result = fetcher.get(url)
-        raw = parse_detail_page(result.html, url)
-        rec = normalize_record(raw)
+        rec = parse_detail_page(result.html, url)
         rec["scraped_at"] = datetime.now(timezone.utc).isoformat()
         problems = validate_record(rec)
         if rec["slug"] in seen_slugs:

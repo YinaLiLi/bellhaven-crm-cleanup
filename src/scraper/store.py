@@ -14,7 +14,7 @@ import json
 
 from . import config
 
-CSV_FIELDS = ["slug", "name", "street", "city", "state", "zip", "zip4",
+CSV_FIELDS = ["slug", "name", "address",
               "care_offerings", "administrator", "phone", "source_url"]
 
 

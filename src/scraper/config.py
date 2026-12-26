@@ -29,3 +29,15 @@ OUTPUT_JSON = DATA_DIR / "locations.json"
 OUTPUT_CSV = DATA_DIR / "locations.csv"
 QUARANTINE_JSON = DATA_DIR / "quarantine.json"
 MANIFEST_JSON = DATA_DIR / "manifest.json"
+
+# Preparation outputs (matching's first step; split columns live
+# here, never in the scraper's own output).
+PREPARED_JSON = DATA_DIR / "locations_clean.json"
+PREPARED_CSV = DATA_DIR / "locations_clean.csv"
+PREPARE_QUARANTINE_JSON = DATA_DIR / "prepare_quarantine.json"
+ACCOUNTS_PREPARED_JSON = DATA_DIR / "crm_accounts_prepared.json"
+
+# CRM / matching / review data files.
+CRM_ACCOUNTS_JSON = DATA_DIR / "crm_accounts.json"
+PROPOSALS_JSON = DATA_DIR / "proposals.json"
+DECISIONS_JSON = DATA_DIR / "decisions.json"
