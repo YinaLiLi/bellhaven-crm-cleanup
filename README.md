@@ -23,6 +23,42 @@ back.
 5. **Re-run daily** - the pipeline is idempotent: already-decided items
    are never re-proposed.
 
+## Architecture
+
+The project is organised around one rule: **the automated pipeline
+never writes to the CRM.** It only prepares proposals; writes happen
+solely from the review app after a human approves. That is what makes
+the daily run safe to schedule.
+
+```
+website ──> src/scraper/ ──> data/locations.json ──┐
+                                                    ├──> src/matching/ ──> data/proposals.json
+CRM API ──> src/crm/ ──────> data/crm_accounts.json ┘            │
+                                                                 v
+data/decisions.json <── src/state/ (idempotency)         src/review/ (Flask, local)
+                                                                 │ approve
+                                                                 v
+                                              src/crm/client.py ──> CRM API (PATCH/POST)
+```
+
+| Part | Responsibility | Status |
+| --- | --- | --- |
+| `src/scraper/` | Website → `data/locations.json`; snapshots + manifest as evidence | **Done**, evaluated |
+| `src/evaluate.py` | Independent quality checks on the scraper output | **Done** |
+| `src/crm/` | API client (token auth) + full account snapshot → `data/crm_accounts.json` | Interface defined |
+| `src/matching/` | Classify every location/account (clean / fix / create / inactivate); `rules.py` holds the brief's duplicate + CHOW rules as pure, testable functions | Interface defined |
+| `src/state/` | Decisions store: decided proposals are never re-proposed; approved ones are applied exactly once | Interface defined |
+| `src/review/` | Local Flask app: evidence side by side, approve/reject, write-back on approval only | Interface defined |
+| `src/pipeline.py` | Daily orchestration: scrape → snapshot → match → filter decided → proposals | Interface defined |
+| `tests/` | Unit tests for the CHOW / duplicate rules | Cases specified |
+| `.github/workflows/` | Daily schedule config (the pipeline command also runs under plain cron) | Included |
+
+Data files under `data/`: `locations.json` (website truth),
+`crm_accounts.json` (CRM snapshot), `proposals.json` (awaiting
+review), `decisions.json` (review outcomes). The CRM token is read
+from the `BELLHAVEN_CRM_TOKEN` environment variable and is never
+committed.
+
 ## Scraper
 
 Plain synchronous Python (`requests` + `BeautifulSoup`), split into
