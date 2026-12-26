@@ -1,20 +1,27 @@
 # Evaluation
 
 Every step of the pipeline is evaluated independently, against data
-the step itself did not produce. Results are charts first, words
-second.
+the step itself did not produce.
 
 ## Step 1 - Scraper
 
-![Scraper evaluation](scraper-evaluation.png)
+**Status: ✓ Succeeded** · Dataset: Bellhaven website communities
+(scraped) · Run: 2026-12-25 · Evaluator: `src/evaluate.py`
+(independent of the scraper)
 
-7 of 7 checks passed (`python -m src.evaluate`, run 2026-12-25):
+| Evaluated checks | Successful | Unsuccessful | Success percent |
+| --- | --- | --- | --- |
+| 7 | 7 | 0 | 100% |
 
-- Count reconciliation: 34 discovered = 34 fetched = 34 stored + 0 quarantined
-- No missing communities; snapshot replay reproduces every record exactly
-- Listing cross-check: 0 disagreements
-- Field completeness: 34/34 on all 8 fields
-- ZIP-prefix vs state: all consistent; duplicate scan: none
+| Status | Expectation | Observed value |
+| --- | --- | --- |
+| ✓ | Stored + quarantined must equal the number discovered on the website | 34 stored + 0 quarantined = 34 discovered |
+| ✓ | Every community listed on the website must have a stored record | 34 of 34 present, none missing |
+| ✓ | Re-parsing the archived raw HTML must reproduce the stored records exactly | 34 replayed, 0 mismatches |
+| ✓ | Listing-card name and city must agree with the detail-page record | 0 disagreements |
+| ✓ | Every record must carry all 8 fields (name, street, city, state, ZIP, care offerings, administrator, phone) | 34/34 on every field |
+| ✓ | Every ZIP prefix must fall inside its state's USPS range | all 34 consistent |
+| ✓ | No community may appear twice (by slug, name+ZIP, or street+ZIP) | no duplicates found |
 
 ## Step 2 - Matching
 
