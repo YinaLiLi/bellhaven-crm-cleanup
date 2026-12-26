@@ -23,6 +23,13 @@ back.
 5. **Re-run daily** - the pipeline is idempotent: already-decided items
    are never re-proposed.
 
+## Evaluation
+
+Each pipeline step is evaluated independently; charts and results
+live in [docs/evaluation](docs/evaluation/README.md). Step 1
+(scraper): 7 of 7 checks passed, field completeness 34/34 on all
+fields.
+
 ## Architecture
 
 The project is organised around one rule: **the automated pipeline
@@ -90,7 +97,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 A run is only trusted when the counts reconcile:
 `discovered == fetched == stored + quarantined`.
 
-## Evaluation
+## Scraper evaluation
 
 `src/evaluate.py` re-checks the scraper's output independently of the
 scraper's own bookkeeping: it re-walks the listing and reconciles the
