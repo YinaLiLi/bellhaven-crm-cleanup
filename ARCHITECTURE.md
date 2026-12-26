@@ -33,12 +33,15 @@ single function call.
 ## Adopted, with sources
 
 1. **Fellegi-Sunter three-way decision** (Fellegi & Sunter, JASA
-   1969): link / possible link / non-link, via two thresholds on an
-   additive score. Graded per-field comparison levels and the
-   term-frequency intuition are borrowed from Splink's design docs;
-   Splink itself is not used - EM-trained weights on 4,080 pairs are
-   unstable and cannot be explained ("the optimiser converged" is
-   not an explanation). Weights here are hand-set and documented.
+   1969): link / possible link / non-link - implemented as a plain
+   checklist, not arithmetic. `parent_id` first scopes the candidate
+   pool to the Bellhaven family; then name + address comparison
+   sorts each location into clear / unsure / no-match. No weighted
+   score, no learned weights: Splink-style EM training on 4,080
+   pairs would be unstable and cannot be explained ("the optimiser
+   converged" is not an explanation), and even hand-set weights add
+   a layer of numbers between the reviewer and the actual evidence.
+   The field-by-field comparison IS the evidence.
 2. **Greedy 1-to-1 assignment, no transitive closure.** Connected
    components chain unrelated records together; a greedy best-match
    can be explained in one sentence. Survey context: Christophides
@@ -66,10 +69,11 @@ single function call.
 6. **Review queue ordered by risk, then uncertainty** - uncertainty
    sampling from the active-learning literature (Dedupe's
    ~50%-certain questions; Meduri et al., SIGMOD 2020; Kasai et al.,
-   ACL 2019) repurposed from training to attention. Decisions are
-   NOT fed back into online retraining: daily runs must stay
-   comparable and explainable. Scores are called scores, never
-   calibrated probabilities, and no score auto-accepts a write.
+   ACL 2019) repurposed from training to attention: ownership /
+   create / inactivate proposals first, then the "unsure" matches.
+   Decisions are NOT fed back into any retraining: daily runs must
+   stay comparable and explainable, and nothing auto-accepts a
+   write at any confidence level.
 7. **Named validation checks in the Great Expectations spirit**
    (expectations as unit tests for data) - about ten plain Python
    checks: row-count band (a scrape returning 3 locations fails the
