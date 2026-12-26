@@ -13,7 +13,12 @@ back.
    (name, address, city, state, ZIP, care offerings).
 2. **Match** each website community to CRM accounts and classify:
    confident match / match needing a fix / no CRM account yet /
-   CRM account no longer on the website.
+   CRM account no longer on the website. Preparation (splitting the
+   scraped address blocks and the CRM's address fields into
+   comparable columns) is matching's first internal step, and every
+   location is compared against every account - `parent_id` is
+   treated as evidence, never as a filter, because a wrong parent
+   is one of the faults being fixed.
 3. **Review** every proposed change in a small local app, with the
    evidence shown side by side. Nothing is written without approval.
 4. **Write back** approved changes through the CRM API, following the
@@ -25,10 +30,14 @@ back.
 
 ## Evaluation
 
-Each pipeline step is evaluated independently; charts and results
-live in [docs/evaluation](docs/evaluation/README.md). Step 1
-(scraper): 7 of 7 checks passed, field completeness 34/34 on all
-fields.
+Each pipeline step is evaluated independently; results live in
+[docs/evaluation](docs/evaluation/README.md) as tables. Step 1
+(scraper + preparation): all 8 checks passed, 34/34 records. Step 2
+(matching): 34/34 locations classified correctly against the mock
+CRM's golden set, 0 false creates, 0 false inactivates. Step 3
+(review + write-back): all 6 checks passed against the mock CRM.
+Steps 2-3 are re-run against the real snapshot once the CRM token
+is available.
 
 ## Architecture
 
@@ -51,13 +60,14 @@ data/decisions.json <── src/state/ (idempotency)         src/review/ (Flask,
 | Part | Responsibility | Status |
 | --- | --- | --- |
 | `src/scraper/` | Website → `data/locations.json`; snapshots + manifest as evidence | **Done**, evaluated |
-| `src/evaluate.py` | Independent quality checks on the scraper output | **Done** |
-| `src/crm/` | API client (token auth) + full account snapshot → `data/crm_accounts.json` | Interface defined |
-| `src/matching/` | Classify every location/account (clean / fix / create / inactivate); `rules.py` holds the brief's duplicate + CHOW rules as pure, testable functions | Interface defined |
-| `src/state/` | Decisions store: decided proposals are never re-proposed; approved ones are applied exactly once | Interface defined |
-| `src/review/` | Local Flask app: evidence side by side, approve/reject, write-back on approval only | Interface defined |
-| `src/pipeline.py` | Daily orchestration: scrape → snapshot → match → filter decided → proposals | Interface defined |
-| `tests/` | Unit tests for the CHOW / duplicate rules | Cases specified |
+| `src/evaluate.py` | Independent quality checks on the scraper + preparation output | **Done** |
+| `src/crm/` | API client (token auth) + full account snapshot → `data/crm_accounts.json` | **Done** - built against the API's OpenAPI spec, exercised against the mock CRM; the real snapshot waits on the API token |
+| `src/matching/` | `prepare.py` splits raw inputs into comparable columns; `matcher.py` classifies every location/account (clean / fix / create / inactivate / duplicate); `rules.py` holds the brief's duplicate + CHOW rules as pure, testable functions; `proposals.py` builds the review queue | **Done**, evaluated against the mock golden set |
+| `src/state/` | Decisions store: decided proposals are never re-proposed; approved ones are applied exactly once | **Done** |
+| `src/review/` | Local Flask app: evidence side by side, approve/reject, write-back on approval only, with a read-check-write drift guard | **Done**, evaluated against the mock CRM |
+| `src/pipeline.py` | Daily orchestration: scrape → snapshot → match → filter decided → proposals | **Done** |
+| `tools/mock_crm.py` | Test fixture: a local stand-in for the CRM API, seeded with every case the cleanup must handle, plus golden labels | **Done** |
+| `tests/` | Unit + integration tests (rules, preparation, matcher, decisions, review/write-back) | **Done**, all passing |
 | `.github/workflows/` | Daily schedule config (the pipeline command also runs under plain cron) | Included |
 
 Data files under `data/`: `locations.json` (website truth),
@@ -76,9 +86,8 @@ small single-purpose modules under `src/scraper/`:
 | `config.py` | Base URL, delays, output paths |
 | `fetch.py` | Session, status-aware retries, raw-HTML snapshots, run manifest |
 | `discover.py` | Walks the paginated `/communities` listing to find every detail page |
-| `parse.py` | Reads a detail page's `<dt>/<dd>` fields by label, never by position |
-| `normalize.py` | Shapes only: whitespace, state case, ZIP (string, ZIP+4 split). Street wording is stored exactly as the page prints it; suffix canonicalization lives in `src/matching/normalize.py` as a compare-time key |
-| `schema.py` | Per-record validation; failures are quarantined, never silently stored |
+| `parse.py` | Reads a detail page's `<dt>/<dd>` fields by label, never by position. Blocks are stored whole, exactly as printed |
+| `schema.py` | Presence validation only; failures are quarantined, never silently stored. Format judgments are not the scraper's job |
 | `store.py` | Deterministic JSON/CSV output (sorted, diff-friendly) |
 | `run.py` | Pipeline entry point; ends with a count reconciliation |
 
@@ -86,25 +95,61 @@ Every fetched page is archived verbatim under `data/snapshots/<run>/`
 before parsing, and every record carries its `source_url`, so any
 value can be traced back to the exact page it came from.
 
+The scraper never splits, reshapes or "fixes" what the page prints:
+the Address block is stored as one whole text. All format work lives
+in matching's preparation step.
+
+## Preparation (inside matching)
+
+`src/matching/prepare.py` turns the raw inputs into structured rows:
+it splits each Address block into street / city / state / ZIP
+(+ZIP4), derives a `name_key`, and quarantines any block it cannot
+split instead of guessing. CRM accounts go through the same
+preparation, so both sides reach the comparison in the same shape.
+Output: `data/locations_clean.json` (+ `.csv`) and
+`data/crm_accounts_prepared.json`; the raw block is carried through
+as `address_raw`, and counts must reconcile (input == prepared +
+quarantined). Canonical forms used only for comparison (e.g.
+street-suffix keys) live in `src/matching/normalize.py` and are
+computed at compare time, never stored.
+
 ### Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m src.scraper.run     # writes data/locations.json + .csv
-.venv/bin/python -m src.evaluate        # independent quality checks
+.venv/bin/python -m src.scraper.run        # writes data/locations.json + .csv (raw)
+.venv/bin/python -m src.matching.prepare   # writes data/locations_clean.json + .csv
+.venv/bin/python -m src.evaluate           # Step 1 checks (scraper + preparation)
+
+# Full pipeline (needs BELLHAVEN_CRM_TOKEN for the snapshot step):
+.venv/bin/python -m src.pipeline           # -> data/proposals.json
+.venv/bin/python -m src.review.app         # review at localhost:5000
+
+# Everything except the real CRM, against the local mock:
+.venv/bin/python tools/mock_crm.py --seed-only
+.venv/bin/python -m src.evaluate_matching  # Step 2 checks
+.venv/bin/python -m src.evaluate_review    # Step 3 checks
+.venv/bin/python tools/e2e_mock.py         # full end-to-end run
+.venv/bin/python -m pytest                 # test suite
 ```
 
-A run is only trusted when the counts reconcile:
+A scraper run is only trusted when the counts reconcile:
 `discovered == fetched == stored + quarantined`.
 
-## Scraper evaluation
+## Evaluation
 
-`src/evaluate.py` re-checks the scraper's output independently of the
-scraper's own bookkeeping: it re-walks the listing and reconciles the
-count, replays the parser over the archived snapshots, cross-checks
-listing-card names/cities against detail records, measures per-field
-completeness, validates ZIP-prefix/state consistency, scans for
-duplicates, and prints spot-check records for a human.
+`src/evaluate.py` re-checks the scraper and preparation outputs
+independently of those stages' own bookkeeping: it re-walks the
+listing and reconciles the count, replays the parser over the
+archived snapshots, cross-checks listing cards against detail
+records, verifies every stored value appears word-for-word on its
+live page, then checks split completeness, ZIP-prefix/state
+consistency, and duplicates. `src/evaluate_matching.py` scores the
+matcher against the mock CRM's golden set (per-class results,
+false creates / false inactivates counted separately), and
+`src/evaluate_review.py` exercises the review app against the mock
+CRM (approvals land, rejections write nothing, drift aborts,
+decided items are never re-proposed).
 
-Latest run: **34 communities, all checks passed** (see
-`data/locations.json`).
+Latest runs: **34 communities, all checks passed at every step**
+(see `docs/evaluation/`).

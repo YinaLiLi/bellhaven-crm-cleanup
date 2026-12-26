@@ -34,14 +34,21 @@ single function call.
 
 1. **Fellegi-Sunter three-way decision** (Fellegi & Sunter, JASA
    1969): link / possible link / non-link - implemented as a plain
-   checklist, not arithmetic. `parent_id` first scopes the candidate
-   pool to the Bellhaven family; then name + address comparison
-   sorts each location into clear / unsure / no-match. No weighted
-   score, no learned weights: Splink-style EM training on 4,080
-   pairs would be unstable and cannot be explained ("the optimiser
-   converged" is not an explanation), and even hand-set weights add
-   a layer of numbers between the reviewer and the actual evidence.
-   The field-by-field comparison IS the evidence.
+   checklist, not arithmetic. Every location is compared against
+   every account; `parent_id` never narrows the pool, because a
+   wrong parent is one of the faults being fixed - instead the
+   parent is read as evidence after a match (right parent: clean;
+   wrong parent: a re-parent or CHOW proposal; right parent and no
+   match anywhere: a possible inactivation). Name + address
+   comparison sorts each location into clear / unsure / no-match.
+   No weighted score, no learned weights: Splink-style EM training
+   on 4,080 pairs would be unstable and cannot be explained ("the
+   optimiser converged" is not an explanation), and even hand-set
+   weights add a layer of numbers between the reviewer and the
+   actual evidence. The field-by-field comparison IS the evidence.
+   A small additive score over the field outcomes is used for one
+   thing only - ordering candidate pairs for the greedy assignment -
+   and decides nothing by itself.
 2. **Greedy 1-to-1 assignment, no transitive closure.** Connected
    components chain unrelated records together; a greedy best-match
    can be explained in one sentence. Survey context: Christophides
