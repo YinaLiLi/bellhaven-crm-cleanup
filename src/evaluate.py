@@ -18,7 +18,11 @@ the output (data/locations.json) from independent directions:
    the range the USPS assigns to the record's state.
 6. Duplicate scan - no two records may share a slug, a
    (name, ZIP) pair, or a (street, ZIP) pair.
-7. Spot check - prints a few full records for a human to eyeball
+7. Page verbatim - every stored field value must appear word-for-word
+   in the visible text of its live detail page. This check shares no
+   code with the parser, so it catches systematic extraction errors
+   (wrong field, rewritten wording) that checks 1-6 cannot see.
+8. Spot check - prints a few full records for a human to eyeball
    against their source pages.
 
 Exit code is non-zero if any check fails.
@@ -195,7 +199,27 @@ def main() -> int:
           f"slug={dup_slug} name+zip={dup_name_zip} addr={dup_addr}",
           failures)
 
-    # 7. Spot check for the human.
+    # 7. Page verbatim: stored values vs the live page's visible text.
+    # Deliberately independent of the parser: fetch each detail page,
+    # flatten it to visible text, and require every stored value to
+    # appear word-for-word.
+    session = requests.Session()
+    session.headers.update({"User-Agent": config.USER_AGENT})
+    verbatim_bad = []
+    for r in records:
+        html = session.get(r["source_url"], timeout=20).text
+        text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+        values = [r["name"], r["street"],
+                  f"{r['city']}, {r['state']} {r['zip']}",
+                  r["administrator"], r["phone"], *r["care_offerings"]]
+        for v in values:
+            if v and v not in text:
+                verbatim_bad.append(f"{r['slug']}: {v!r} not on page")
+    check("page_verbatim", not verbatim_bad,
+          f"values not found verbatim on their pages: "
+          f"{verbatim_bad[:5] or 'none'}", failures)
+
+    # 8. Spot check for the human.
     print("\n--- Spot check (compare against the source pages) ---")
     for r in records[:3] + records[-2:]:
         print(f"{r['name']} | {r['street']}, {r['city']}, {r['state']} "
