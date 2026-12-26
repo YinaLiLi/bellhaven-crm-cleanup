@@ -20,6 +20,26 @@ name does not always start with "Bellhaven" (e.g. "Amberly Manor",
 "The Arbors at Bellhaven - Dayton"), so name matching never assumes
 the prefix.
 
+Scoring follows the Fellegi-Sunter design (1969), kept transparent:
+each candidate pair gets an additive score from graded per-field
+comparison levels with hand-set, documented weights - no learned
+model, no black box, so every score can be explained field by field.
+Two thresholds split pairs into three bands (link / possible link /
+non-link); the bands order the review queue, they never auto-apply
+anything. The margin (best score minus second-best) is recorded as
+the uncertainty signal.
+
+Assignment is greedy 1-to-1: each location takes its best account,
+each account serves one location. There is deliberately NO general
+clustering / transitive closure (it chains unrelated records
+together and cannot be explained in one sentence). The one exception
+is duplicate detection INSIDE the CRM, which outputs
+duplicate-marking proposals - still never a merge.
+
+At this scale (34 x ~120 = 4,080 pairs) every pair is scored, so
+pair completeness is 1.0 by construction and no blocking/indexing
+stage exists. Research basis: ARCHITECTURE.md.
+
 STATUS: next build step.
 """
 
