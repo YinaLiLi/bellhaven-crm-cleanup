@@ -77,7 +77,7 @@ small single-purpose modules under `src/scraper/`:
 | `fetch.py` | Session, status-aware retries, raw-HTML snapshots, run manifest |
 | `discover.py` | Walks the paginated `/communities` listing to find every detail page |
 | `parse.py` | Reads a detail page's `<dt>/<dd>` fields by label, never by position |
-| `normalize.py` | Canonical whitespace, state, ZIP (string, ZIP+4 split), street suffixes |
+| `normalize.py` | Shapes only: whitespace, state case, ZIP (string, ZIP+4 split). Street wording is stored exactly as the page prints it; suffix canonicalization lives in `src/matching/normalize.py` as a compare-time key |
 | `schema.py` | Per-record validation; failures are quarantined, never silently stored |
 | `store.py` | Deterministic JSON/CSV output (sorted, diff-friendly) |
 | `run.py` | Pipeline entry point; ends with a count reconciliation |
