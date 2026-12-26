@@ -14,20 +14,36 @@ one class:
     crm_only          - a CRM account under the Bellhaven parent that is
                         no longer on the website -> propose inactivate
 
-Matching evidence, strongest first: exact ZIP + normalized street,
-then fuzzy name similarity within the same city/ZIP area. A location
-name does not always start with "Bellhaven" (e.g. "Amberly Manor",
-"The Arbors at Bellhaven - Dayton"), so name matching never assumes
-the prefix.
+Matching is two steps, deliberately plain:
 
-Scoring follows the Fellegi-Sunter design (1969), kept transparent:
-each candidate pair gets an additive score from graded per-field
-comparison levels with hand-set, documented weights - no learned
-model, no black box, so every score can be explained field by field.
-Two thresholds split pairs into three bands (link / possible link /
-non-link); the bands order the review queue, they never auto-apply
-anything. The margin (best score minus second-best) is recorded as
-the uncertainty signal.
+Step 1 - scope by parent_id. Accounts under the Bellhaven parent
+account are the candidate pool. (Accounts whose parent is wrong are
+exactly one of the fix classes, so step 2 also looks at accounts
+whose name/address clearly belong to a Bellhaven location but whose
+parent_id points elsewhere.)
+
+Step 2 - recognise by name + address. Each location is compared
+against the pool on normalised name, street, city, state and ZIP,
+and lands in one of three outcomes:
+
+    clear      ZIP and street agree, name agrees (allowing the
+               variations below) -> the same facility
+    unsure     close but something is off (renamed, street differs
+               slightly, two candidates look alike) -> flagged for
+               the reviewer, with the field-by-field comparison
+               attached as evidence
+    no match   nothing in the pool is this location
+
+There is no weighted scoring model and no learned weights - the
+comparison results themselves are the evidence, which keeps every
+decision explainable in one sentence. (The three outcomes are the
+link / possible-link / non-link bands of Fellegi & Sunter 1969,
+implemented as a checklist instead of arithmetic - see
+ARCHITECTURE.md.)
+
+A location name does not always start with "Bellhaven" (e.g.
+"Amberly Manor", "The Arbors at Bellhaven - Dayton"), so name
+matching never assumes the prefix.
 
 Assignment is greedy 1-to-1: each location takes its best account,
 each account serves one location. There is deliberately NO general
@@ -36,7 +52,7 @@ together and cannot be explained in one sentence). The one exception
 is duplicate detection INSIDE the CRM, which outputs
 duplicate-marking proposals - still never a merge.
 
-At this scale (34 x ~120 = 4,080 pairs) every pair is scored, so
+At this scale (34 x ~120 = 4,080 pairs) every pair is compared, so
 pair completeness is 1.0 by construction and no blocking/indexing
 stage exists. Research basis: ARCHITECTURE.md.
 
