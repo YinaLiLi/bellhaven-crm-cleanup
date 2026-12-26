@@ -1,12 +1,14 @@
-"""Regression tests for scraper fidelity.
+"""Regression tests for the scraper/preparation boundary.
 
-The scraper stores the page's own wording. Canonical forms exist
-only as comparison keys in the matching layer.
+The scraper preserves the page: composite blocks are stored whole,
+wording is never rewritten. Splitting and canonical forms belong to
+the preparation step inside matching, and to compare-time keys.
 
 History: the scraper once rewrote street suffixes at storage time
-("Orchard Lane" was stored as "Orchard Ln"). The consistency checks
-all passed; only an independent page-verbatim check caught it.
-These tests pin the fix.
+("Orchard Lane" stored as "Orchard Ln"), then split and reshaped
+values inside the scraper at all. Both were fidelity bugs that the
+consistency checks could not see; only a page-verbatim check caught
+them. These tests pin the boundary.
 """
 
 import sys
@@ -14,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.matching.prepare import split_address  # noqa: E402
 from src.matching.normalize import street_key  # noqa: E402
-from src.scraper.normalize import normalize_record  # noqa: E402
 from src.scraper.parse import parse_detail_page  # noqa: E402
 
 DETAIL_HTML = """
@@ -31,10 +33,18 @@ DETAIL_HTML = """
 """
 
 
-def test_street_stored_verbatim():
-    rec = normalize_record(parse_detail_page(
-        DETAIL_HTML, "https://example.test/communities/bellhaven-of-maplewood"))
-    assert rec["street"] == "210 Orchard Lane"
+def test_scraper_stores_address_block_whole():
+    rec = parse_detail_page(
+        DETAIL_HTML, "https://example.test/communities/bellhaven-of-maplewood")
+    assert rec["address"] == "210 Orchard Lane\nMaplewood, OH 44280"
+    # No split columns exist at the scraper stage.
+    assert "street" not in rec and "zip" not in rec
+
+
+def test_preparation_splits_the_block():
+    parts = split_address("210 Orchard Lane\nMaplewood, OH 44280")
+    assert parts == {"street": "210 Orchard Lane", "city": "Maplewood",
+                     "state": "OH", "zip": "44280", "zip4": None}
 
 
 def test_suffix_canonicalization_is_compare_time_only():
