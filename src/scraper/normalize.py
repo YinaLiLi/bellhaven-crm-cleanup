@@ -1,14 +1,17 @@
 """Normalization: turn raw parsed values into one canonical shape.
 
-Rules:
+The scraper's job is fidelity: stored values reproduce the page.
+Rules here are limited to shapes, never wording:
+
 - Whitespace is collapsed everywhere; empty strings become None.
 - State is upper-cased (validation checks it against the USPS list).
 - ZIP is kept as a string (leading zeros matter) and split into
   zip5 / zip4 components.
-- Street suffixes are expanded to the USPS standard abbreviation using
-  a small explicit table, applied in one direction only
-  (e.g. "Street" -> "St", never the reverse), so matching downstream
-  compares like with like.
+- Street text is stored exactly as printed on the page ("Orchard
+  Lane" stays "Orchard Lane"). Canonicalizing street suffixes for
+  comparison is the matching layer's job, done at compare time on
+  both sides - see src/matching/normalize.py. It never rewrites
+  stored data.
 - Names keep their original casing (display value) but also get a
   `name_key`: lower-cased, punctuation-stripped form used for
   duplicate detection and matching.
@@ -18,29 +21,12 @@ from __future__ import annotations
 
 import re
 
-_SUFFIX_MAP = {
-    "street": "St", "avenue": "Ave", "boulevard": "Blvd", "drive": "Dr",
-    "road": "Rd", "lane": "Ln", "court": "Ct", "place": "Pl",
-    "circle": "Cir", "highway": "Hwy", "parkway": "Pkwy", "trail": "Trl",
-}
-
 
 def _clean(text):
     if text is None:
         return None
     text = re.sub(r"\s+", " ", str(text)).strip()
     return text or None
-
-
-def _normalize_street(street):
-    street = _clean(street)
-    if not street:
-        return None
-    tokens = street.split(" ")
-    last = tokens[-1].strip(".").lower()
-    if last in _SUFFIX_MAP:
-        tokens[-1] = _SUFFIX_MAP[last]
-    return " ".join(tokens)
 
 
 def _name_key(name):
@@ -59,7 +45,7 @@ def normalize_record(rec: dict) -> dict:
         "slug": rec.get("slug"),
         "name": _clean(rec.get("name")),
         "name_key": _name_key(rec.get("name")),
-        "street": _normalize_street(rec.get("street")),
+        "street": _clean(rec.get("street")),
         "city": _clean(rec.get("city")),
         "state": (_clean(rec.get("state")) or "").upper() or None,
         "zip": zip5,
