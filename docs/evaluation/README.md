@@ -11,7 +11,7 @@ the step itself did not produce.
 
 | Evaluated checks | Successful | Unsuccessful | Success percent |
 | --- | --- | --- | --- |
-| 7 | 7 | 0 | 100% |
+| 8 | 8 | 0 | 100% |
 
 | Status | Expectation | Observed value |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ the step itself did not produce.
 | ✓ | Every record must carry all 8 fields (name, street, city, state, ZIP, care offerings, administrator, phone) | 34/34 on every field |
 | ✓ | Every ZIP prefix must fall inside its state's USPS range | all 34 consistent |
 | ✓ | No community may appear twice (by slug, name+ZIP, or street+ZIP) | no duplicates found |
+| ✓ | Every stored value must appear word-for-word in the visible text of its live page (checked independently of the parser) | all values found verbatim on all 34 pages |
 
 ## Step 2 - Matching
 
