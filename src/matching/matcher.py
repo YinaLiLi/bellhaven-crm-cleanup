@@ -1,67 +1,291 @@
 """Match website locations to CRM accounts and classify each one.
 
-Inputs : data/locations.json (scraper output, the source of truth)
-         data/crm_accounts.json (CRM snapshot)
-Output : proposals (see proposals.py), one per item needing a decision.
-
-Every location and every Bellhaven-parent CRM account lands in exactly
-one class:
+Inputs : prepared locations and prepared accounts (the output of
+         src/matching/prepare.py - raw records go through preparation
+         first, so this module only ever sees structured fields)
+Output : one classification per location and per Bellhaven-parent
+         CRM account (proposals.py turns them into proposals):
 
     matched_clean     - a CRM account matches and needs no change
     matched_fix       - a CRM account matches but something is wrong
                         (wrong parent, outdated name, stale fields)
-    location_only     - on the website, no CRM account yet -> propose create
-    crm_only          - a CRM account under the Bellhaven parent that is
-                        no longer on the website -> propose inactivate
+    location_only     - on the website, no CRM account yet -> create
+    crm_only          - a CRM account under the Bellhaven parent that
+                        is no longer on the website -> inactivate
+    duplicate         - a second CRM account for a facility that
+                        already has one -> mark as duplicate
 
-Matching is two steps, deliberately plain:
+Every location is compared against EVERY CRM account. parent_id is
+never used to narrow the search: a wrong parent_id is one of the
+things being fixed, so it cannot also be the filter. Instead the
+parent is evidence, read after a match is found:
 
-Step 1 - scope by parent_id. Accounts under the Bellhaven parent
-account are the candidate pool. (Accounts whose parent is wrong are
-exactly one of the fix classes, so step 2 also looks at accounts
-whose name/address clearly belong to a Bellhaven location but whose
-parent_id points elsewhere.)
+    matched + parent correct  -> clean (or a field fix)
+    matched + parent wrong    -> a re-parent / CHOW proposal
+    parent correct + no match -> a possible inactivation
 
-Step 2 - recognise by name + address. Each location is compared
-against the pool on normalised name, street, city, state and ZIP,
-and lands in one of three outcomes:
+Comparison is field by field - name, street, city, state, ZIP - and
+each field lands in one of three outcomes: match, close, or miss.
+The per-field outcomes ARE the evidence; they are attached to every
+classification and shown to the reviewer. A simple additive score
+over the outcomes is used for exactly one thing: ordering candidate
+pairs for the greedy assignment. It decides nothing on its own. (The
+three outcomes are the link / possible-link / non-link bands of
+Fellegi & Sunter 1969, implemented as a checklist instead of
+arithmetic - see ARCHITECTURE.md.)
 
-    clear      ZIP and street agree, name agrees (allowing the
-               variations below) -> the same facility
-    unsure     close but something is off (renamed, street differs
-               slightly, two candidates look alike) -> flagged for
-               the reviewer, with the field-by-field comparison
-               attached as evidence
-    no match   nothing in the pool is this location
-
-There is no weighted scoring model and no learned weights - the
-comparison results themselves are the evidence, which keeps every
-decision explainable in one sentence. (The three outcomes are the
-link / possible-link / non-link bands of Fellegi & Sunter 1969,
-implemented as a checklist instead of arithmetic - see
-ARCHITECTURE.md.)
+A pair is a candidate when the address and name evidence agree
+strongly: street and ZIP both line up, or the name lines up and the
+street nearly does. Assignment is then greedy 1-to-1: pairs are
+taken best-first, each location gets one account and each account
+serves one location. There is deliberately NO clustering /
+transitive closure (it chains unrelated records together and cannot
+be explained in one sentence). The one grouping is duplicate
+detection INSIDE the CRM - accounts sharing a street + ZIP - which
+outputs duplicate-marking proposals, never merges.
 
 A location name does not always start with "Bellhaven" (e.g.
 "Amberly Manor", "The Arbors at Bellhaven - Dayton"), so name
 matching never assumes the prefix.
 
-Assignment is greedy 1-to-1: each location takes its best account,
-each account serves one location. There is deliberately NO general
-clustering / transitive closure (it chains unrelated records
-together and cannot be explained in one sentence). The one exception
-is duplicate detection INSIDE the CRM, which outputs
-duplicate-marking proposals - still never a merge.
-
 At this scale (34 x ~120 = 4,080 pairs) every pair is compared, so
 pair completeness is 1.0 by construction and no blocking/indexing
-stage exists. Research basis: ARCHITECTURE.md.
-
-STATUS: next build step.
+stage exists.
 """
 
 from __future__ import annotations
 
+from collections import Counter
+
+from . import rules
+from .normalize import edit_distance, name_key, street_key
+
+_FIELDS = ("name", "street", "city", "state", "zip")
+
+# Points per field outcome. Used ONLY to order candidate pairs for
+# the greedy assignment; the outcomes themselves are the evidence.
+_POINTS = {
+    "name": {"match": 3.0, "close": 1.5, "miss": 0.0},
+    "street": {"match": 3.0, "close": 1.5, "miss": 0.0},
+    "city": {"match": 1.0, "close": 0.5, "miss": 0.0},
+    "state": {"match": 1.0, "close": 0.0, "miss": 0.0},
+    "zip": {"match": 2.0, "close": 0.5, "miss": 0.0},
+}
+
+
+def find_parent_id(accounts: list[dict]) -> str | None:
+    """Identify the Bellhaven parent account.
+
+    Among accounts with no parent themselves, the one carrying the
+    company name wins - the cleanup is Bellhaven's, so its HQ record
+    is the parent every facility should hang under. The number of
+    children is only a tie-break: a wrong-parent problem can leave
+    another operator holding more Bellhaven facilities than
+    Bellhaven itself does, so child count alone would pick the
+    wrong root.
+    """
+    children = Counter(a.get("parent_id") for a in accounts
+                       if a.get("parent_id"))
+    roots = [a for a in accounts if not a.get("parent_id")]
+    if not roots:
+        return None
+    best = max(roots, key=lambda a: (
+        "bellhaven" in (a.get("name_key") or ""),
+        children.get(a["id"], 0)))
+    return best["id"]
+
+
+def _tokens(key: str | None) -> set[str]:
+    return set((key or "").split())
+
+
+def _name_outcome(loc: dict, acct: dict) -> str:
+    if loc["name_key"] and loc["name_key"] == acct["name_key"]:
+        return "match"
+    a, b = _tokens(loc["name_key"]), _tokens(acct["name_key"])
+    if a and b and len(a & b) / len(a | b) >= 0.5:
+        return "close"
+    return "miss"
+
+
+def _street_outcome(loc: dict, acct: dict) -> str:
+    lk, ak = street_key(loc["street"]), street_key(acct["street"])
+    if lk and lk == ak:
+        return "match"
+    # Same street name, different house number (or vice versa).
+    lt, at = (lk or "").split(), (ak or "").split()
+    if lt and at and lt[1:] == at[1:] and lt[1:]:
+        return "close"
+    return "miss"
+
+
+def _city_outcome(loc: dict, acct: dict) -> str:
+    a, b = name_key(loc["city"] or ""), name_key(acct["city"] or "")
+    if a and a == b:
+        return "match"
+    # Short field, typo-prone: within two edits (a swapped pair of
+    # letters counts as one) the names are the same city, mistyped.
+    if a and b and edit_distance(a, b) <= 2:
+        return "close"
+    return "miss"
+
+
+def compare_fields(loc: dict, acct: dict) -> dict:
+    """Compare one location against one account, field by field.
+
+    Returns {field: "match"|"close"|"miss"} plus a "score" used only
+    to order candidates for the greedy assignment.
+    """
+    outcomes = {
+        "name": _name_outcome(loc, acct),
+        "street": _street_outcome(loc, acct),
+        "city": _city_outcome(loc, acct),
+        "state": "match" if loc["state"] and loc["state"] == acct["state"]
+                 else "miss",
+        "zip": "match" if loc["zip"] and loc["zip"] == acct["zip"]
+               else ("close" if loc["zip"] and acct["zip"]
+                     and loc["zip"][:3] == acct["zip"][:3] else "miss"),
+    }
+    outcomes["score"] = sum(_POINTS[f][outcomes[f]] for f in _FIELDS)
+    return outcomes
+
+
+def _is_candidate(cmp: dict) -> bool:
+    return (
+        (cmp["street"] == "match" and cmp["zip"] in ("match", "close"))
+        or (cmp["name"] == "match" and cmp["street"] in ("match", "close"))
+        or (cmp["name"] == "close" and cmp["street"] == "match"
+            and cmp["city"] == "match")
+    )
+
+
+def _band(cmp: dict) -> str:
+    """clear = every field agrees; possible = a candidate with doubts."""
+    if all(cmp[f] == "match" for f in _FIELDS):
+        return "clear"
+    return "possible"
+
+
+def _field_changes(loc: dict, acct: dict, cmp: dict) -> dict:
+    """Website values for every field that did not compare 'match'.
+
+    A field that compares equal under the compare-time keys (e.g.
+    'Lane' vs 'Ln') is left alone - the difference is cosmetic and
+    not worth a reviewer's time. Anything else takes the website
+    value, because the website is the source of truth.
+    """
+    changes = {}
+    for f in _FIELDS:
+        if cmp[f] != "match" and loc[f] != acct["raw"].get(f):
+            changes[f] = [acct["raw"].get(f), loc[f]]
+    return changes
+
 
 def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
-    """Return the classification for every location and CRM account."""
-    raise NotImplementedError
+    """Return the classification for every location and CRM account.
+
+    `locations` and `accounts` are PREPARED records (see prepare.py).
+    """
+    parent_id = find_parent_id(accounts)
+    by_id = {a["id"]: a for a in accounts}
+
+    # 1. Compare every pair; keep the candidates.
+    pairs = []
+    for loc in locations:
+        for acct in accounts:
+            if acct["id"] == parent_id:
+                continue
+            cmp = compare_fields(loc, acct)
+            if _is_candidate(cmp):
+                pairs.append((cmp["score"], loc["slug"], acct["id"], cmp))
+
+    # 2. Greedy 1-to-1 assignment, best pairs first.
+    pairs.sort(key=lambda p: (-p[0], p[1], p[2]))
+    assigned_loc: dict[str, tuple[dict, dict]] = {}
+    assigned_acct: set[str] = set()
+    for _score, slug, acct_id, cmp in pairs:
+        if slug in assigned_loc or acct_id in assigned_acct:
+            continue
+        assigned_loc[slug] = (by_id[acct_id], cmp)
+        assigned_acct.add(acct_id)
+
+    # 3. Duplicate groups inside the CRM: same street + ZIP.
+    groups: dict[tuple, list[dict]] = {}
+    for acct in accounts:
+        if acct["id"] == parent_id or not acct.get("parent_id"):
+            continue
+        key = (street_key(acct["street"]), acct["zip"])
+        if key[0] and key[1]:
+            groups.setdefault(key, []).append(acct)
+    loser_of: dict[str, dict] = {}   # loser id -> survivor account
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        if not any(a["parent_id"] == parent_id for a in group):
+            continue
+        survivor = _pick_survivor(group, assigned_acct)
+        for acct in group:
+            if acct["id"] != survivor["id"]:
+                loser_of[acct["id"]] = survivor
+
+    # 4. Classify.
+    classified: list[dict] = []
+    for loc in locations:
+        got = assigned_loc.get(loc["slug"])
+        if got is None:
+            classified.append({
+                "class": "location_only", "location": loc,
+                "account": None, "comparison": None, "band": None,
+                "parent_id": parent_id})
+            continue
+        acct, cmp = got
+        entry = {
+            "location": loc, "account": acct, "comparison": cmp,
+            "band": _band(cmp), "parent_id": parent_id,
+            "field_changes": _field_changes(loc, acct, cmp),
+            "parent_plan": None,
+        }
+        if acct["parent_id"] != parent_id:
+            entry["parent_plan"] = rules.plan_reparent(
+                acct, parent_id)
+        entry["class"] = "matched_fix" if (
+            entry["field_changes"] or entry["parent_plan"]) \
+            else "matched_clean"
+        classified.append(entry)
+
+    for acct in accounts:
+        if acct["id"] == parent_id or acct["id"] in assigned_acct:
+            continue
+        if acct["id"] in loser_of:
+            classified.append({
+                "class": "duplicate", "location": None, "account": acct,
+                "comparison": None, "band": None, "parent_id": parent_id,
+                "survivor": loser_of[acct["id"]]})
+            continue
+        if acct["parent_id"] != parent_id:
+            continue            # another operator's account: not ours
+        if acct.get("status") == "Inactive" \
+                or acct.get("duplicate_of_account"):
+            continue            # already dealt with in the CRM
+        classified.append({
+            "class": "crm_only", "location": None, "account": acct,
+            "comparison": None, "band": None, "parent_id": parent_id})
+
+    return classified
+
+
+def _pick_survivor(group: list[dict], assigned_acct: set[str]) -> dict:
+    """Which copy of a duplicated facility survives.
+
+    The copy the matcher assigned to the website location wins - it
+    is the one whose fields agree with the source of truth. Failing
+    that, the copy carrying billing history (revenue or AR) wins,
+    because that history must not be stranded on an inactivated
+    account. Failing both, the lowest id - a deterministic tie-break.
+    """
+    assigned = [a for a in group if a["id"] in assigned_acct]
+    if assigned:
+        return assigned[0]
+    with_history = [a for a in group
+                    if a.get("lifetime_revenue") or a.get("outstanding_ar")]
+    return min(with_history or group, key=lambda a: str(a["id"]))
