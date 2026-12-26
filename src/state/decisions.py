@@ -14,6 +14,17 @@ Rules the rest of the system relies on:
 - If the underlying data changes enough to alter a proposal's
   changes, its id changes too - it becomes a new proposal and the
   reviewer sees it again. Nothing is silently auto-applied.
+- The store is append-only: decisions are never edited or deleted,
+  so the full history of what was decided, when, and what the API
+  returned is always reconstructable.
+- Applying is read-check-write: immediately before a write, the
+  account is re-read. If it already equals the proposed end state,
+  the write is skipped (idempotent). If it differs from BOTH the
+  value the proposal was based on and the proposed value, someone
+  else changed it - the apply aborts and flags it as drifted
+  instead of overwriting. This is the client-side equivalent of
+  an idempotency key (the pattern Stripe documents for exactly-once
+  effect), needed because the CRM API offers no idempotency support.
 """
 
 from __future__ import annotations
