@@ -151,10 +151,14 @@ def test_duplicate_copy_is_marked_not_merged():
     copy = _acct(id="acct-2", name="Bellhaven of Maplewood (old record)")
     _, props = _run([_loc()], [
         _acct(lifetime_revenue=5000), copy, prepare_account(PARENT)])
-    assert _problems(props) == ["duplicate"]
-    assert props[0]["match"]["account_id"] == "acct-2"
-    assert _update_set(props[0])["duplicate_of_account"] == [None, "acct-1"]
-    assert _update_set(props[0])["status"][1] == "Inactive"
+    dups = [p for p in props if p["problem"] == "duplicate"]
+    assert len(dups) == 1
+    assert dups[0]["match"]["account_id"] == "acct-2"
+    assert _update_set(dups[0])["duplicate_of_account"] == [None, "acct-1"]
+    assert _update_set(dups[0])["status"][1] == "Inactive"
+    # anything else is the loser's own would-be fix, tagged as such
+    assert all(p.get("dup_link") == "dup-acct-2"
+               for p in props if p["problem"] != "duplicate")
 
 
 def test_same_address_different_parent_is_not_a_duplicate():
@@ -368,3 +372,30 @@ def test_two_billing_copies_are_flagged_not_inactivated():
     _, props = _run([_loc()], [a, b, prepare_account(PARENT)])
     assert _problems(props) == ["needs_review", "needs_review"]
     assert all(p["actions"] == [] for p in props)
+
+
+def test_duplicate_loser_carries_its_own_fixes():
+    """Duplicate overlaps other classifications: the copy proposed
+    as the duplicate ALSO gets the fixes it would need if it were
+    kept instead (here a phone fix), tagged for its page and card."""
+    copy = _acct(id="acct-2", phone="(330) 383-5991")
+    _, props = _run([_loc()], [_acct(), copy, prepare_account(PARENT)])
+    tagged = [p for p in props if p.get("dup_link") == "dup-acct-2"]
+    assert tagged and all(p["for_account"] == "acct-2" for p in tagged)
+    sets = [_update_set(p) for p in tagged]
+    assert any(s.get("phone") == ["(330) 383-5991", "(330) 555-0142"]
+               for s in sets)
+
+
+def test_duplicate_survivor_fixes_are_tagged_too():
+    """The surviving copy's own fixes are tagged to the duplicate
+    page as well: which fixes are live depends on the version the
+    reviewer selects."""
+    main = _acct(city="Wrong City")
+    copy = _acct(id="acct-2", city="Wrong City")
+    _, props = _run([_loc()], [main, copy, prepare_account(PARENT)])
+    tagged = [p for p in props
+              if p.get("dup_link") == "dup-acct-2"
+              and p["for_account"] == "acct-1"]
+    assert tagged
+    assert any("city" in _update_set(p) for p in tagged)

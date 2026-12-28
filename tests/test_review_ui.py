@@ -119,3 +119,41 @@ def test_ui_reset_handler_surfaces_rebuild_error():
     html = (ROOT / "src" / "review" / "ui.html").read_text(
         encoding="utf-8")
     assert "rebuild_error" in html
+
+
+def test_duplicate_store_shows_both_versions(mock_crm, tmp_path):
+    """A duplicate store carries BOTH accounts' cards on one page,
+    plus a flip item: the reviewer picks which version to keep."""
+    _client, _paths, _http, props, model = _setup(mock_crm, tmp_path)
+    dup = next(p for p in props if p["problem"] == "duplicate")
+    store = next(s for s in model["stores"]
+                 if any(i["id"] == dup["id"] for i in s["items"]))
+    assert store["pair_card"]["id"] == dup["match"]["survivor_id"]
+    flip = next(i for i in store["items"] if i.get("flip"))
+    assert flip["id"] == dup["id"] + ":flip"
+    # the website record rides along so the reviewer can see which
+    # copy agrees with it
+    assert store["web"]["phone"]
+
+
+def test_flip_approval_keeps_the_other_version(mock_crm, tmp_path):
+    """Approving the flip marks the proposal's SURVIVOR as the
+    duplicate and keeps the account the proposal would have
+    inactivated; both directions are recorded as decided."""
+    client, paths, http, props, _model = _setup(mock_crm, tmp_path)
+    dup = next(p for p in props if p["problem"] == "duplicate")
+    loser_id = dup["match"]["account_id"]
+    surv_id = dup["match"]["survivor_id"]
+    resp = http.post("/api/decide_all",
+                     json={"ids": [dup["id"] + ":flip"],
+                           "decision": "approved"})
+    assert resp.get_json()["decided"] == {dup["id"] + ":flip": "approved"}
+    # the related next page is the kept account's own store
+    assert resp.get_json()["goto"] == "acct-" + loser_id
+    surv = client.get_account(surv_id)
+    assert surv["status"] == "Inactive"
+    assert surv["duplicate_of_account"] == loser_id
+    assert client.get_account(loser_id)["status"] == "Active"
+    loaded = decisions_mod.load_decisions(paths["decisions_path"])
+    assert loaded[dup["id"] + ":flip"]["applied"] is True
+    assert loaded[dup["id"]]["decision"] == "rejected"

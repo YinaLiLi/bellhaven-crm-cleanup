@@ -312,6 +312,13 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
                 if acct["id"] != survivor["id"]:
                     loser_of[acct["id"]] = survivor
 
+    loser_by_survivor = {s["id"]: lid for lid, s in loser_of.items()}
+    loc_of_acct: dict[str, dict] = {}
+    for _loc in locations:
+        _got = assigned_loc.get(_loc["slug"])
+        if _got is not None:
+            loc_of_acct[_got[0]["id"]] = _loc
+
     # 4. Classify.
     classified: list[dict] = []
     for loc in locations:
@@ -332,7 +339,13 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
                 "class": "duplicate", "location": loc, "account": acct,
                 "comparison": cmp, "band": _band(cmp),
                 "parent_id": parent_id,
-                "survivor": loser_of[acct["id"]]})
+                "survivor": loser_of[acct["id"]],
+                "fix_entry": {
+                    "location": loc, "account": acct, "comparison": cmp,
+                    "field_changes": _field_changes(loc, acct, cmp),
+                    "parent_plan": (
+                        rules.plan_reparent(acct, parent_id, loc)
+                        if acct["parent_id"] != parent_id else None)}})
             continue
         if acct["id"] in review_ids:
             # The matched account sits in a duplicate cluster whose
@@ -356,6 +369,11 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         entry["class"] = "matched_fix" if (
             entry["field_changes"] or entry["parent_plan"]) \
             else "matched_clean"
+        if acct["id"] in loser_by_survivor:
+            # This account survives a duplicate pair. Its own fixes
+            # belong on the duplicate page, under this copy, shown
+            # if the reviewer selects it - not in a separate store.
+            entry["dup_partner"] = loser_by_survivor[acct["id"]]
         classified.append(entry)
 
     for acct in accounts:
@@ -374,10 +392,27 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
                                 # facility's account, never a
                                 # not-on-website candidate
         if acct["id"] in loser_of:
-            classified.append({
-                "class": "duplicate", "location": None, "account": acct,
+            surv = loser_of[acct["id"]]
+            loc = loc_of_acct.get(surv["id"])
+            entry = {
+                "class": "duplicate", "location": loc, "account": acct,
                 "comparison": None, "band": None, "parent_id": parent_id,
-                "survivor": loser_of[acct["id"]]})
+                "survivor": surv}
+            if loc is not None:
+                # Duplicate is the one classification that overlaps
+                # another: if the reviewer keeps THIS copy instead,
+                # it needs the same fixes any matched account would
+                # get. Compute them now, against the website record
+                # the survivor matched, so the review page can show
+                # them under this copy if it is chosen.
+                cmp2 = compare_fields(loc, acct)
+                entry["fix_entry"] = {
+                    "location": loc, "account": acct, "comparison": cmp2,
+                    "field_changes": _field_changes(loc, acct, cmp2),
+                    "parent_plan": (
+                        rules.plan_reparent(acct, parent_id, loc)
+                        if acct["parent_id"] != parent_id else None)}
+            classified.append(entry)
             continue
         if acct["parent_id"] != parent_id:
             continue            # another operator's account: not ours

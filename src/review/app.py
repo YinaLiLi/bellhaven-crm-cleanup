@@ -36,6 +36,7 @@ from flask import Flask, redirect, request, url_for
 
 from ..crm.client import CRMClient, CRMError
 from ..crm.reset import reset_crm
+from ..matching import rules
 from ..scraper import config
 from ..state import decisions as decisions_mod
 
@@ -367,6 +368,54 @@ def create_app(client: CRMClient | None = None,
                 item_id, decision, path=decisions_path)
             return True, ("Match confirmation recorded; nothing was "
                           "written to the CRM.")
+        if item_id.endswith(":flip"):
+            # The alternative direction of a duplicate proposal:
+            # keep the account the proposal would inactivate and
+            # mark the proposal's survivor as the duplicate instead.
+            # The flipped proposal is built from the survivor's
+            # CURRENT record, so the usual drift check applies.
+            base = next(
+                (p for p in all_proposals()
+                 if p["id"] == item_id[:-len(":flip")]), None)
+            if base is None or base["problem"] != "duplicate":
+                return False, "Unknown item."
+            if decision == "rejected":
+                decisions_mod.record_decision(
+                    item_id, "rejected", path=decisions_path)
+                return True, "Rejected; nothing was written."
+            surv_id = base["match"].get("survivor_id")
+            loser_id = base["match"].get("account_id")
+            client = get_client()
+            try:
+                current = client.get_account(surv_id)
+            except CRMError as exc:
+                return False, f"CRM error, nothing recorded: {exc}"
+            plan = rules.plan_duplicate(
+                {"id": loser_id,
+                 "name": base["match"].get("account_name")},
+                {"id": surv_id, "name": current.get("name")})
+            flipped = {
+                "id": item_id, "problem": "duplicate",
+                "match": {"account_id": surv_id,
+                          "survivor_id": loser_id},
+                "actions": [{"op": "update", "account_id": surv_id,
+                             "set": {
+                                 f: [current.get(f), v]
+                                 for f, v in plan["patch"].items()}}],
+                "rule_notes": [plan["reason"]]}
+            try:
+                result = apply_proposal(client, flipped)
+            except DriftError as exc:
+                return False, f"DRIFT: {exc}"
+            except CRMError as exc:
+                return False, f"CRM error, nothing recorded: {exc}"
+            decisions_mod.record_decision(
+                item_id, "approved", applied=True, crm_result=result,
+                path=decisions_path)
+            decisions_mod.record_decision(
+                base["id"], "rejected", path=decisions_path)
+            return True, ("Approved and written to the CRM "
+                          "(kept the other version).")
         proposal = next(
             (p for p in all_proposals() if p["id"] == item_id), None)
         if proposal is None:
@@ -384,6 +433,10 @@ def create_app(client: CRMClient | None = None,
         decisions_mod.record_decision(
             item_id, "approved", applied=True, crm_result=result,
             path=decisions_path)
+        if proposal["problem"] == "duplicate":
+            # The flip alternative is superseded by this approval.
+            decisions_mod.record_decision(
+                item_id + ":flip", "rejected", path=decisions_path)
         return True, "Approved and written to the CRM."
 
     @app.get("/")
@@ -430,8 +483,43 @@ def create_app(client: CRMClient | None = None,
                 decided_out[item_id] = body["decision"]
             else:
                 errors[item_id] = msg
+        goto = None
+        ids = body.get("ids", [])
+        if len(ids) == 1 and body.get("decision") == "approved" \
+                and ids[0] in decided_out:
+            # A single confirmed duplicate version: the kept
+            # account's own field fixes are the related next page.
+            # Rebuild from the live CRM (the confirm just wrote to
+            # it), so the kept account reclassifies as a normal
+            # store, and send the client straight to it.
+            item_id = ids[0]
+            base_id = item_id[:-len(":flip")] \
+                if item_id.endswith(":flip") else item_id
+            base = next((p for p in all_proposals()
+                         if p["id"] == base_id), None)
+            if base is not None and base["problem"] == "duplicate":
+                kept_id = base["match"].get("account_id") \
+                    if item_id.endswith(":flip") \
+                    else base["match"].get("survivor_id")
+                try:
+                    from .. import pipeline
+                    from ..crm.snapshot import refresh_snapshot
+                    snapshot_path = proposals_path.with_name(
+                        "crm_accounts.json")
+                    refresh_snapshot(get_client(), snapshot_path)
+                    pipeline.build_proposals(
+                        snapshot_path=snapshot_path,
+                        decisions_path=decisions_path,
+                        proposals_path=proposals_path)
+                    model = json.loads(
+                        model_path.read_text(encoding="utf-8"))
+                    if any(s["key"] == "acct-" + str(kept_id)
+                           for s in model["stores"]):
+                        goto = "acct-" + str(kept_id)
+                except Exception:
+                    goto = None   # the confirm itself already landed
         return {"ok": not errors, "decided": decided_out,
-                "errors": errors}
+                "errors": errors, "goto": goto}
 
     @app.post("/api/reset")
     def api_reset():

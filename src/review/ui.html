@@ -92,6 +92,17 @@
   table.contacts tr.newrow td { background: #fbeeee; }
   .card.newcard { background: #fdf3f3; }
   .card.newcard.hl { box-shadow: 0 0 0 4px rgba(200,90,90,.22); }
+  .card { position: relative; }
+  .optwrap { position: relative; border: 1px solid #d7dde5;
+    border-radius: 12px; padding: 12px; margin-bottom: 14px;
+    background: #fff; }
+  .selbtn { position: absolute; top: 10px; right: 10px; width: 30px;
+    height: 30px; border-radius: 50%; border: 2px solid #2e8b57;
+    background: #fff; color: #2e8b57; font-size: 15px; line-height: 1;
+    cursor: pointer; padding: 0; }
+  .selbtn.on { background: #2e8b57; color: #fff; }
+  .selstate { position: absolute; top: 12px; right: 10px; }
+  .okb:disabled { opacity: .45; cursor: default; }
   table.contacts tr.hl td { background: #f3d5d5; }
   .navpill { display: inline-flex; align-items: stretch; background: #e8edf2;
     border-radius: 999px; padding: 2px 4px; }
@@ -156,8 +167,9 @@ const TAG_TXT = {match: "Match", issues: "Match with issues",
   new: "New site", inactive: "Inactive site", duplicate: "Duplicate"};
 let level1 = "all", subSel = new Set(), query = "";
 const decided = __DECIDED__;
+const dupChoice = {};   // duplicate pages: store key -> chosen item id (not yet confirmed)
 
-function pendingItems(st) { return st.items.filter(i => !decided[i.id]); }
+function pendingItems(st) { return st.items.filter(i => !decided[i.id] && !(st.pair_card && i.for_account)); }
 function storeState(st) {
   const ds = st.items.map(i => decided[i.id]).filter(Boolean);
   if (!ds.length) return "";
@@ -236,10 +248,18 @@ function setQuery(q) {
 function decideAllShown(how) {
   const ids = [];
   for (const st of visibleStores())
-    for (const i of pendingItems(st)) ids.push(i.id);
+    for (const i of pendingItems(st)) if (!i.flip && !i.for_account) ids.push(i.id);
   postDecide(ids, how, () => renderList());
 }
 let busy = false;
+// Storage can throw in restricted viewers (blocked cookies,
+// file:// webviews); the page must never depend on it.
+function storeGet(k) { try { return sessionStorage.getItem(k); }
+                       catch (e) { return null; } }
+function storeSet(k, v) { try { sessionStorage.setItem(k, v); }
+                          catch (e) {} }
+function storeDel(k) { try { sessionStorage.removeItem(k); }
+                       catch (e) {} }
 function postDecide(ids, how, done) {
   if (busy) return;
   busy = true;
@@ -251,6 +271,11 @@ function postDecide(ids, how, done) {
       for (const id in (res.decided || {})) decided[id] = res.decided[id];
       const errs = Object.values(res.errors || {});
       if (errs.length) alert(errs[0]);
+      if (res.goto) {
+        storeSet("goto", res.goto);
+        location.reload();
+        return;
+      }
       done && done();
     }).catch(e => { busy = false; alert("Request failed: " + e); });
 }
@@ -276,8 +301,16 @@ function hl(itemId, on) {
     .forEach(el => el.classList.toggle("hl", on));
 }
 function decideAll(how) {
-  postDecide(pendingItems(current).map(i => i.id), how,
-             () => maybeAdvance());
+  postDecide(pendingItems(current).filter(i => !i.flip && !i.for_account).map(i => i.id),
+             how, () => maybeAdvance());
+}
+function pickVersion(id) {
+  dupChoice[current.key] = id;
+  renderDetail(current);
+}
+function confirmVersion() {
+  const id = dupChoice[current.key];
+  if (id) decide(id, 'approved');
 }
 let current = null;
 function doReset() {
@@ -318,6 +351,69 @@ function cell(lab, valHtml) {
 }
 function renderDetail(st) {
   const c = st.card;
+  const flipItem = st.items.find(i => i.flip);
+  const choiceMode = !!(st.pair_card && flipItem);
+  const baseItem = st.items.find(i => !i.flip && !i.for_account);
+  // Which account the duplicate marking lands on follows the
+  // reviewer's selection, not the proposal: selecting a version
+  // marks the OTHER one. No selection yet -> nothing is marked.
+  let markedId = null;
+  if (choiceMode) {
+    if (decided[flipItem.id] === "approved"
+        || dupChoice[st.key] === flipItem.id)
+      markedId = st.pair_card.id;
+    else if (decided[baseItem.id] === "approved"
+        || dupChoice[st.key] === baseItem.id)
+      markedId = c.id;
+  }
+  const selMain = choiceMode && (dupChoice[st.key] === flipItem.id
+    || decided[flipItem.id] === "approved");
+  const selPair = choiceMode && (dupChoice[st.key] === baseItem.id
+    || decided[baseItem.id] === "approved");
+  const undecided = choiceMode && !decided[baseItem.id]
+    && !decided[flipItem.id];
+  const wrap1 = choiceMode
+    ? `<div class="optwrap" style="${[selMain ? "box-shadow:0 0 0 3px rgba(46,139,87,.65);background:#f2fbf5" : "", undecided ? "cursor:pointer" : ""].filter(Boolean).join(";")}"${undecided ? ` onclick="pickVersion('${flipItem.id}')"` : ""}>${selState(flipItem)}`
+    : "";
+  const flatCard = choiceMode
+    ? ` style="border:none;box-shadow:none;background:transparent"` : "";
+  function selState(item) {
+    if (!item) return "";
+    const d = decided[item.id];
+    if (d === "approved") return `<span class="statepill approved selstate">Selected</span>`;
+    if (d === "rejected") return `<span class="statepill rejected selstate">Not selected</span>`;
+    return "";
+  }
+  function contactsTable(list, acctId) {
+    const cAdd = acctId ? st.items.find(i => i.contact && i.for_account === acctId && i.title.startsWith("Add")) : null;
+    const cRep = acctId ? st.items.find(i => i.contact && i.for_account === acctId && i.title.startsWith("Replace")) : null;
+    if ((!list || !list.length) && !cAdd && !cRep) return "";
+    let rows = (list || []).map(ct => {
+      const isOld = cRep && ct.title === "Administrator"
+        && ct.name === cRep.contact_old && ct.is_active;
+      const status = isOld
+        ? `<span class="pill">Active</span><span class="arrow">&rarr;</span><span class="newbox">Inactive</span>`
+        : ct.is_active ? '<span class="pill">Active</span>' : '<span class="pill off">Inactive</span>';
+      return `<tr><td>${esc(ct.name)}</td><td>${esc(ct.title)}</td>
+      <td>${esc(ct.email) || "&mdash;"}</td><td>${esc(ct.phone) || "&mdash;"}</td>
+      <td>${status}</td></tr>`;
+    }).join("");
+    const extra = cRep || cAdd;
+    if (extra) rows += `<tr class="newrow"><td>${esc(extra.contact_new)}</td><td>Administrator</td>
+      <td>&mdash;</td><td>&mdash;</td>
+      <td><span class="pill">Active</span></td></tr>`;
+    const count = (list || []).length + (extra ? 1 : 0);
+    return `<h3 class="sec">Contacts (${count})</h3>
+    <table class="contacts"><tr><th>NAME</th><th>TITLE</th><th>EMAIL</th>
+    <th>PHONE</th><th>STATUS</th></tr>${rows}</table>`;
+  }
+  function pval(key, plainHtml, acctId, active) {
+    if (!active) return plainHtml;
+    const it = st.items.find(i => i.for_account === acctId
+      && i.changes && key in i.changes);
+    if (!it) return plainHtml;
+    return `${plainHtml}<span class="arrow">&rarr;</span><span class="newbox">${esc(it.changes[key])}</span>`;
+  }
   const owner = {};   // cell key -> item owning the change
   const KEY_ORDER = ["title", "parent", "status", "care", "phone",
     "street", "cityline", "chow", "dupof", "note"];
@@ -329,8 +425,12 @@ function renderDetail(st) {
   }
   function val(key, plain) {
     const o = owner[key];
+    if (choiceMode && o && o.for_account
+        && !(selMain && o.for_account === c.id)) return plain;
+    if (choiceMode && o && o === baseItem && markedId !== c.id)
+      return plain;
     if (o && !decided[o.id]) {
-      const btns = key === "chow" || key !== firstKey[o.id] ? ""
+      const btns = choiceMode || key === "chow" || key !== firstKey[o.id] ? ""
         : `<button class="ok" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','approved')">&#10003;</button> ` +
           `<button class="no" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','rejected')">&#10007;</button>`;
       return `${plain}<span class="arrow">&rarr;</span>` +
@@ -352,6 +452,15 @@ function renderDetail(st) {
     return plain;
   }
   const dash = v => v ? esc(v) : "&mdash;";
+  const webHtml = st.web ? `<div class="card" style="margin-bottom:14px">
+    <div class="titlebar"><h1 style="font-size:22px">${esc(st.web.name)}</h1>
+      <span class="tag match" style="margin-top:6px">Website</span></div>
+    <div class="grid">
+    ${cell("Phone", dash(st.web.phone))}
+    ${cell("Billing Street", dash(st.web.street))}
+    ${cell("Billing City / State / ZIP", dash(st.web.cityline))}
+    ${cell("Administrator", dash(st.web.admin))}
+    </div></div>` : "";
   const titleChange = owner["title"];
   let titleHtml = esc(st.display_name);
   if (titleChange && !decided[titleChange.id]) {
@@ -365,12 +474,17 @@ function renderDetail(st) {
   }
   const statusHtml = c.status === "Active"
     ? `<span class="pill">Active</span>` : `<span class="pill off">${esc(c.status)}</span>`;
+  const optTag = choiceMode
+    ? `<span class="tag" style="margin-top:8px;margin-left:8px">Option 1</span>` : "";
   let h = `<div class="crumb"><a onclick="renderList()">Accounts</a> / <b>${esc(st.display_name)}</b></div>
   <div class="titlebar"><h1>${titleHtml}</h1>
-    <span class="tag ${st.tag}" style="margin-top:8px">${TAG_TXT[st.tag]}</span></div>
+    <span class="tag ${st.tag}" style="margin-top:8px">${TAG_TXT[st.tag]}</span>${optTag}</div>
   <div class="acctid">${c.id ? esc(c.id) : "No CRM account yet"}</div>
   <div class="detail-grid"><div class="maincol">
-  <div class="card"><div class="grid">
+  ${choiceMode ? "" : webHtml}
+  ${choiceMode ? `<div style="font-size:15px;margin:2px 0 12px">Choose the version to keep.</div>` : ""}
+  ${wrap1}
+  <div class="card"${flatCard}><div class="grid">
     ${cell("Parent Account", val("parent", `<a href="#" onclick="return false">${dash(c.parent)}</a>`))}
     ${cell("Status", val("status", statusHtml))}
     ${cell("Care Type", val("care", dash(c.care)))}
@@ -384,6 +498,10 @@ function renderDetail(st) {
     ${cell("Note", val("note", dash(c.note)))}
     ${cell("Last Updated", dash(c.updated))}
   </div></div>`;
+  if (choiceMode) {
+    h += contactsTable(st.contacts, selMain ? c.id : null);
+    h += `</div>`;
+  }
   const chowItem = st.items.find(i => i.chow_card);
   if (chowItem && decided[chowItem.id] !== "rejected") {
     const nc = chowItem.chow_card;
@@ -417,8 +535,44 @@ function renderDetail(st) {
     <td><span class="pill">Active</span></td></tr></table>` : ""}
     </div>`;
   }
-  const pendN = pendingItems(st).length;
-  const railBtns = pendN === 0
+  if (st.pair_card && flipItem) {
+    const pc = st.pair_card;
+    const bd = decided[baseItem.id];
+    const pStatus = pc.status === "Active"
+      ? `<span class="pill">Active</span>` : `<span class="pill off">${esc(pc.status)}</span>`;
+    h += `<div class="optwrap" style="${[selPair ? "box-shadow:0 0 0 3px rgba(46,139,87,.65);background:#f2fbf5" : "", undecided ? "cursor:pointer" : ""].filter(Boolean).join(";")}"${undecided ? ` onclick="pickVersion('${baseItem.id}')"` : ""}>
+    ${selState(baseItem)}
+    <div class="card" style="border:none;box-shadow:none;background:transparent">
+    <div class="titlebar"><h1 style="font-size:22px">${esc(st.pair_name)}</h1>
+      <span class="tag duplicate" style="margin-top:6px">Option 2</span>
+      <span class="tag match" style="margin-top:6px;margin-left:6px">Recommended</span>
+    </div>
+    <div class="acctid">${esc(pc.id)}</div>
+    <div class="grid">
+    ${cell("Parent Account", pval("parent", `<a href="#" onclick="return false">${dash(pc.parent)}</a>`, pc.id, selPair))}
+    ${cell("Status", markedId === pc.id ? `${pStatus}<span class="arrow">&rarr;</span><span class="newbox">Inactive</span>` : pval("status", pStatus, pc.id, selPair))}
+    ${cell("Care Type", pval("care", dash(pc.care), pc.id, selPair))}
+    ${cell("Phone", pval("phone", dash(pc.phone), pc.id, selPair))}
+    ${cell("Billing Street", pval("street", dash(pc.street), pc.id, selPair))}
+    ${cell("Billing City / State / ZIP", pval("cityline", dash(pc.cityline), pc.id, selPair))}
+    ${cell("Lifetime Revenue", dash(pc.revenue))}
+    ${cell("Outstanding AR", dash(pc.ar))}
+    ${cell("CHOW Current Account", pval("chow", dash(pc.chow), pc.id, selPair))}
+    ${cell("Duplicate Of", markedId === pc.id ? `${dash(pc.dupof)}<span class="arrow">&rarr;</span><span class="newbox">${esc(c.id)}</span>` : pval("dupof", dash(pc.dupof), pc.id, selPair))}
+    ${cell("Note", markedId === pc.id ? `${dash(pc.note)}<span class="arrow">&rarr;</span><span class="newbox">Duplicate of ${esc(c.id)}; inactivated by Admin 01 (no merge/delete in API).</span>` : pval("note", dash(pc.note), pc.id, selPair))}
+    ${cell("Last Updated", dash(pc.updated))}
+    </div></div>`;
+    h += contactsTable(st.pair_contacts, selPair ? pc.id : null);
+    h += `</div>`;
+  }
+  const pendN = st.items.some(i => i.flip)
+    ? pendingItems(st).filter(i => !i.flip && !i.for_account).length
+    : pendingItems(st).length;
+  const railBtns = choiceMode
+    ? (decided[baseItem.id] || decided[flipItem.id]
+        ? `<span class="statepill approved">Version confirmed</span>`
+        : `<button class="okb" onclick="confirmVersion()" ${dupChoice[st.key] ? "" : "disabled"}>Confirm version</button>`)
+    : pendN === 0
     ? `<span class="statepill ${storeState(st) === "approved" ? "approved" : "rejected"}">${storeState(st) === "approved" ? "Approved" : "Rejected"}</span>`
     : pendN === 1
       ? ""
@@ -429,7 +583,7 @@ function renderDetail(st) {
   const repOk = cRep && decided[cRep.id] === "approved";
   const repShown = cRep && decided[cRep.id] !== "rejected";
   const addShown = cAdd && decided[cAdd.id] !== "rejected";
-  if (st.contacts.length || addShown || repShown) {
+  if (!choiceMode && (st.contacts.length || addShown || repShown)) {
     let rows = st.contacts.map(ct => {
       const isOld = repShown && ct.title === "Administrator"
         && ct.name === cRep.contact_old && ct.is_active;
@@ -469,6 +623,7 @@ function renderDetail(st) {
     <th>PHONE</th><th>STATUS</th></tr>${rows}</table>`;
   }
   for (const i of st.items) {
+    if (choiceMode || i.for_account) continue;  // duplicates: the cards carry the choice; per-version fixes render under their card
     if (i.chow_card && decided[i.id] !== "rejected") continue;
     if (Object.keys(i.changes).length) continue;  // shown as red boxes
     if (i.contact && i.title.startsWith("Add")
@@ -500,5 +655,11 @@ function renderDetail(st) {
   </div></div>`;
   document.getElementById("app").innerHTML = h;
 }
-renderList();
+const _gotoKey = storeGet("goto");
+if (_gotoKey) {
+  storeDel("goto");
+  const _gst = STORES.find(s => s.key === _gotoKey);
+  if (_gst) { current = _gst; renderDetail(_gst); }
+  else renderList();
+} else renderList();
 </script></body></html>

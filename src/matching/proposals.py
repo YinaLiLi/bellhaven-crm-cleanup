@@ -224,6 +224,24 @@ def build_proposals(classified: list[dict],
             acct["id"] if acct else None, problem, actions)
         proposals.append(p)
 
+    def emit_tagged(entry, problem, actions, notes, link, for_acct):
+        """emit() plus the routing markers the review model uses to
+        place the proposal on a duplicate page, under the copy it
+        would fix if that copy is the one kept."""
+        loc, acct = entry.get("location"), entry.get("account")
+        p = {
+            "problem": problem,
+            "match": _match(entry),
+            "actions": actions,
+            "rule_notes": notes,
+            "dup_link": link,
+            "for_account": for_acct,
+        }
+        p["id"] = proposal_id(
+            loc["slug"] if loc else None,
+            acct["id"] if acct else None, problem, actions)
+        proposals.append(p)
+
     for entry in classified:
         cls = entry["class"]
         loc, acct = entry.get("location"), entry.get("account")
@@ -288,11 +306,47 @@ def build_proposals(classified: list[dict],
             plan = rules.plan_duplicate(
                 {"id": survivor["id"], "name": survivor["name"]},
                 {"id": acct["id"], "name": acct["name"]})
-            emit(entry, "duplicate",
+            # Location stripped for the duplicate proposal itself:
+            # its id predates fix_entry and must not change.
+            emit({**entry, "location": None}, "duplicate",
                  [_update(acct["id"], {
                      field: [acct["raw"].get(field), value]
                      for field, value in plan["patch"].items()})],
                  [plan["reason"]])
+            # The fixes THIS copy would need if it were kept
+            # instead. They ride along tagged for the duplicate
+            # page, where they appear under this copy only after
+            # the reviewer selects it.
+            fix = entry.get("fix_entry")
+            if fix is not None:
+                link = "dup-" + acct["id"]
+                if fix["field_changes"]:
+                    emit_tagged(fix, "needs_fix",
+                                [_update(acct["id"],
+                                         fix["field_changes"])],
+                                [], link, acct["id"])
+                fplan = fix["parent_plan"]
+                if fplan and fplan["action"] == "patch_parent":
+                    emit_tagged(fix, "needs_fix",
+                                [_update(acct["id"], {
+                                    "parent_id": [acct["parent_id"],
+                                                  parent_id]})],
+                                [fplan["reason"]], link, acct["id"])
+                web_phone = (fix["location"].get("phone") or "").strip()
+                crm_phone = acct["raw"].get("phone") or ""
+                if web_phone and crm_phone and web_phone != crm_phone:
+                    emit_tagged(fix, "needs_fix",
+                                [_update(acct["id"], {
+                                    "phone": [crm_phone, web_phone]})],
+                                ["The account phone differs from the "
+                                 "phone the website publishes for "
+                                 "this community."], link, acct["id"])
+                if contacts is not None:
+                    for p in _contact_proposals(fix,
+                                                contacts_by_account):
+                        p["dup_link"] = link
+                        p["for_account"] = acct["id"]
+                        proposals.append(p)
 
         elif cls == "needs_review":
             # A duplicate cluster whose survivor cannot be decided
@@ -401,6 +455,19 @@ def build_proposals(classified: list[dict],
             p["id"] = proposal_id(loc["slug"], acct["id"],
                                   "needs_fix", actions)
             proposals.append(p)
+
+    # The surviving copy's own fix proposals belong on the
+    # duplicate page too, under the surviving copy: which fixes are
+    # live depends on which version the reviewer keeps.
+    surv_to_loser = {
+        e["account"]["id"]: e["dup_partner"]
+        for e in classified if e.get("dup_partner")}
+    if surv_to_loser:
+        for p in proposals:
+            acct_id = p["match"].get("account_id")
+            if p["problem"] == "needs_fix" and acct_id in surv_to_loser:
+                p["dup_link"] = "dup-" + surv_to_loser[acct_id]
+                p["for_account"] = acct_id
 
     proposals.sort(key=lambda p: (
         _RISK[p["problem"]], _subrisk(p),

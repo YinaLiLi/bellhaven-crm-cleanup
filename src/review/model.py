@@ -25,6 +25,10 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
     for _c in contacts or []:
         contacts_by_acct.setdefault(_c["account_id"], []).append(_c)
     loc_by_slug = {l["slug"]: l for l in raw_locations}
+    loc_slug_by_acct = {
+        c["account"]["id"]: c["location"]["slug"]
+        for c in classified
+        if c.get("account") and c.get("location")}
     BELL_PARENT = bell_parent_id
     props = proposals
 
@@ -226,6 +230,38 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
                                 "title": f"Duplicate of {surv} ({m.get('survivor_id')}) - mark as duplicate and set Inactive",
                                 "changes": changes_of(p, None),
                                 "notes": ""})
+            # The other copy is shown on the same page as a second
+            # card, with its own choice: keep THAT version instead
+            # and mark this page's account as the duplicate. The
+            # flip item carries no changes of its own - its buttons
+            # live on the pair card - and the server builds the
+            # flipped proposal if it is approved.
+            surv_raw = raw_by_id.get(m.get("survivor_id"))
+            if surv_raw:
+                st["pair_card"] = crm_card(surv_raw, None)
+                st["pair_name"] = surv_raw.get("name", "")
+                st["pair_contacts"] = contacts_by_acct.get(
+                    m.get("survivor_id"), [])
+                st["items"].append({
+                    "id": p["id"] + ":flip",
+                    "title": f"Duplicate of {acct['name']} ({m['account_id']}) - mark as duplicate and set Inactive",
+                    "changes": {}, "notes": "", "flip": True})
+            # The website record for this facility, so the reviewer
+            # can see which copy actually agrees with it (the two
+            # copies can differ - phone, administrator - and the
+            # page must show the reference, not just the copies).
+            slug = loc_slug_by_acct.get(m.get("survivor_id"))
+            wloc = loc_by_slug.get(slug) if slug else None
+            if wloc:
+                st["source_url"] = wloc.get("source_url")
+                addr = (wloc.get("address") or "").split("\n")
+                st["web"] = {
+                    "name": wloc.get("name", ""),
+                    "phone": wloc.get("phone", ""),
+                    "street": addr[0] if addr else "",
+                    "cityline": addr[1] if len(addr) > 1 else "",
+                    "admin": wloc.get("administrator", ""),
+                }
         elif prob == "needs_review":
             raw = raw_by_id[m["account_id"]]
             loc_raw = loc_by_slug.get(loc["slug"]) if loc else None
@@ -238,6 +274,11 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
 
     for c in classified:
         if c["class"] != "matched_clean":
+            continue
+        if c.get("dup_partner"):
+            # The surviving half of a duplicate pair gets no
+            # separate store and no confirm item: choosing that
+            # version on the duplicate page IS the confirmation.
             continue
         loc, acct = c["location"], c["account"]
         raw = raw_by_id[acct["id"]]
@@ -273,6 +314,31 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
         if any(i["title"] == "Set status to Active"
                for i in _st["items"]):
             _st["tag"] = "new"
+
+    # Duplicate overlap: duplicate is the one classification that
+    # can coincide with another. Fix proposals tagged dup_link were
+    # built into the two copies' own stores above; move those items
+    # onto the duplicate page, marked with the copy they belong to,
+    # so the page can show each version's fixes under its own card
+    # once that version is selected. A store emptied by the move
+    # was only a routing shell and disappears.
+    move_map = {}
+    for p in props:
+        if p.get("dup_link"):
+            move_map[p["id"]] = (p["dup_link"], p.get("for_account"))
+    if move_map:
+        for _st in list(stores.values()):
+            keep = []
+            for i in _st["items"]:
+                mv = move_map.get(i["id"])
+                if mv and mv[0] in stores and mv[0] != _st["key"]:
+                    i["for_account"] = mv[1]
+                    stores[mv[0]]["items"].append(i)
+                else:
+                    keep.append(i)
+            _st["items"] = keep
+        for key in [k for k, s in stores.items() if not s["items"]]:
+            del stores[key]
 
     return sorted(stores.values(),
                     key=lambda s: ({"issues": 0, "new": 1, "inactive": 2,
