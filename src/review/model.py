@@ -256,6 +256,15 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
             _st["items"] = [i for i in _st["items"]
                             if not i["id"].startswith("match-")]
 
+    # A facility whose only CRM account is Inactive is, for the
+    # reviewer, a new site: the store is live on the website and not
+    # live in the CRM. It is grouped with the New site stores, not
+    # with the ordinary fix-ups.
+    for _st in stores.values():
+        if any(i["title"] == "Set status to Active"
+               for i in _st["items"]):
+            _st["tag"] = "new"
+
     return sorted(stores.values(),
                     key=lambda s: ({"issues": 0, "new": 1, "inactive": 2,
                                     "duplicate": 3, "match": 4}[s["tag"]],
