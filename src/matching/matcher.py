@@ -41,8 +41,8 @@ taken best-first, each location gets one account and each account
 serves one location. There is deliberately NO clustering /
 transitive closure (it chains unrelated records together and cannot
 be explained in one sentence). The one grouping is duplicate
-detection INSIDE the CRM - accounts sharing a street, a ZIP and a
-parent - which
+detection INSIDE the CRM - accounts sharing a name, a street, a
+ZIP and a parent - which
 outputs duplicate-marking proposals, never merges.
 
 Ties between equally good candidates are broken by the account's
@@ -245,12 +245,25 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         assigned_loc[slug] = (by_id[acct_id], cmp)
         assigned_acct.add(acct_id)
 
-    # 3. Duplicate groups inside the CRM: same street + ZIP + parent.
-    #    The parent is part of the key on purpose: two accounts that
-    #    agree on everything EXCEPT the parent are not duplicates -
-    #    they are the residue of a parent move (a facility that was
-    #    re-parented, or a CHOW pair whose old account must be
-    #    preserved), and marking one as a duplicate would be wrong.
+    # 3. Duplicate groups inside the CRM: same street + ZIP +
+    #    parent, and the same facility name. The parent is part of
+    #    the key on purpose: two accounts that agree on everything
+    #    EXCEPT the parent are not duplicates - they are the residue
+    #    of a parent move (a facility that was re-parented, or a CHOW
+    #    pair whose old account must be preserved), and marking one
+    #    as a duplicate would be wrong. The name check is there for
+    #    the mirror reason: two DIFFERENT facilities can share one
+    #    address (a campus with two communities under one parent),
+    #    and an address alone must not mark one of them a duplicate.
+    #    Names count as the same when one is the other plus a
+    #    trailing marker ("Bellhaven of Maplewood (old record)").
+    def _same_name(a: dict, b: dict) -> bool:
+        ka, kb = a.get("name_key"), b.get("name_key")
+        if not ka or not kb:
+            return False
+        return ka == kb or ka.startswith(kb + " ") \
+            or kb.startswith(ka + " ")
+
     groups: dict[tuple, list[dict]] = {}
     for acct in accounts:
         if acct["id"] == parent_id or not acct.get("parent_id") \
@@ -266,10 +279,23 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
             continue
         if not any(a["parent_id"] == parent_id for a in group):
             continue
-        survivor = _pick_survivor(group, assigned_acct)
+        # Split the address group into same-name clusters; only a
+        # cluster of 2+ holds duplicates of one facility.
+        clusters: list[list[dict]] = []
         for acct in group:
-            if acct["id"] != survivor["id"]:
-                loser_of[acct["id"]] = survivor
+            for cluster in clusters:
+                if _same_name(cluster[0], acct):
+                    cluster.append(acct)
+                    break
+            else:
+                clusters.append([acct])
+        for cluster in clusters:
+            if len(cluster) < 2:
+                continue
+            survivor = _pick_survivor(cluster, assigned_acct)
+            for acct in cluster:
+                if acct["id"] != survivor["id"]:
+                    loser_of[acct["id"]] = survivor
 
     # 4. Classify.
     classified: list[dict] = []

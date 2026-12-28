@@ -334,3 +334,15 @@ def test_missing_parent_aborts_matching():
     import pytest
     with pytest.raises(ValueError):
         matcher.match([_loc()], [_acct(parent_id="sunrise-hq")])
+
+
+def test_same_address_different_name_is_not_a_duplicate():
+    """Two different facilities can share one address under one
+    parent (a campus). Same street + ZIP + parent but a different
+    name is NOT a duplicate: the name is part of the duplicate key."""
+    classified, props = _run(
+        [_loc()],
+        [_acct(),
+         _acct(id="acct-2", name="Maplewood Care Annex"),
+         prepare_account(PARENT)])
+    assert all(p["problem"] != "duplicate" for p in props)
