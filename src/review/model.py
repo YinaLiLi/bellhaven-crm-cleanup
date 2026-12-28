@@ -182,6 +182,7 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
                 cc = next((a for a in p["actions"]
                            if a["op"] == "create_contact"), None)
                 item["chow_card"] = {
+                "note": cf.get("note", ""),
                     "contact": cc["fields"]["name"] if cc else "",
                     "name": cf.get("name", ""),
                     "parent": name_by_id.get(cf.get("parent_id"),
@@ -199,13 +200,17 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
             st["items"].append({"id": p["id"],
                                 "title": "Create this account in the CRM",
                                 "changes": {}, "notes": ""})
+            _cf = next((a["fields"] for a in p["actions"]
+                        if a["op"] == "create"), {})
+            if _cf.get("note"):
+                st["card"]["note"] = _cf["note"]
         elif prob == "not_on_website":
             raw = raw_by_id[m["account_id"]]
             st = get_store("acct-" + m["account_id"], "inactive", acct["name"],
                            None, acct, raw, None)
             st["items"].append({"id": p["id"],
                                 "title": "Not on the website - set status to Inactive",
-                                "changes": {}, "notes": ""})
+                                "changes": changes_of(p, None), "notes": ""})
         elif prob == "duplicate":
             raw = raw_by_id[m["account_id"]]
             st = get_store("dup-" + m["account_id"], "duplicate", acct["name"],

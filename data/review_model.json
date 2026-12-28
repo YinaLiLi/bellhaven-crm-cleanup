@@ -477,6 +477,7 @@
             "cityline": "Marietta, OH 45750",
             "contact": "Rosa Dietz",
             "name": "Bellhaven of Marietta",
+            "note": "Created by CRM cleanup (CHOW): this facility's account moved from parent 001FWSQ30SFW6S7604 to 0015QAPLGS3FVYEEEM. The previous account (001A34WFSUYHCRBLFT) has revenue history and outstanding AR, so it is preserved for billing and points here via chow_current_account.",
             "parent": "Bellhaven Senior Living (Parent Account)",
             "phone": "(614) 337-1967",
             "street": "805 Colegate Dr"
@@ -853,6 +854,7 @@
             "cityline": "Tiffin, OH 44883",
             "contact": "Walt Osei",
             "name": "Bellhaven of Tiffin",
+            "note": "Created by CRM cleanup (CHOW): this facility's account moved from parent 001FWSQ30SFW6S7604 to 0015QAPLGS3FVYEEEM. The previous account (001U6RW32TY0WSXZZB) has revenue history and outstanding AR, so it is preserved for billing and points here via chow_current_account.",
             "parent": "Bellhaven Senior Living (Parent Account)",
             "phone": "(260) 589-2589",
             "street": "45 St Lawrence Dr"
@@ -1221,7 +1223,7 @@
         "cityline": "Hudson, OH 44236",
         "dupof": "",
         "id": "",
-        "note": "",
+        "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/amberly-manor) but had no CRM account.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(330) 228-4392",
         "revenue": "",
@@ -1254,7 +1256,7 @@
         "cityline": "New Albany, OH 43054",
         "dupof": "",
         "id": "",
-        "note": "",
+        "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-union-square) but had no CRM account.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(330) 519-9639",
         "revenue": "",
@@ -1287,7 +1289,7 @@
         "cityline": "Ashtabula, OH 44004",
         "dupof": "",
         "id": "",
-        "note": "",
+        "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-ashtabula) but had no CRM account.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(260) 440-4975",
         "revenue": "",
@@ -1320,7 +1322,7 @@
         "cityline": "Batavia, OH 45103",
         "dupof": "",
         "id": "",
-        "note": "",
+        "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-batavia) but had no CRM account.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(231) 698-3092",
         "revenue": "",
@@ -1353,7 +1355,7 @@
         "cityline": "Carlisle, PA 17015",
         "dupof": "",
         "id": "",
-        "note": "",
+        "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-carlisle) but had no CRM account.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(260) 386-7765",
         "revenue": "",
@@ -1399,7 +1401,10 @@
       "display_name": "Bellhaven Care Center of Alliance",
       "items": [
         {
-          "changes": {},
+          "changes": {
+            "note": "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website.",
+            "status": "Inactive"
+          },
           "id": "0d2cae9bdb05c2c1",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
@@ -1455,7 +1460,10 @@
       "display_name": "Bellhaven of Ashtabula",
       "items": [
         {
-          "changes": {},
+          "changes": {
+            "note": "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website.",
+            "status": "Inactive"
+          },
           "id": "b8aee24cd2cff2f9",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
@@ -1488,7 +1496,10 @@
       "display_name": "Bellhaven of Coldwater",
       "items": [
         {
-          "changes": {},
+          "changes": {
+            "note": "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website.",
+            "status": "Inactive"
+          },
           "id": "b1def37cf72f49d6",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
@@ -1533,7 +1544,10 @@
       "display_name": "Bellhaven of Sandusky",
       "items": [
         {
-          "changes": {},
+          "changes": {
+            "note": "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website.",
+            "status": "Inactive"
+          },
           "id": "0e0501c20208f4d1",
           "notes": "",
           "title": "Not on the website - set status to Inactive"

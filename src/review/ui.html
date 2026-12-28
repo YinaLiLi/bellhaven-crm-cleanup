@@ -401,7 +401,7 @@ function renderDetail(st) {
     ${cell("Outstanding AR", "$0")}
     ${cell("CHOW Current Account", "&mdash;")}
     ${cell("Duplicate Of", "&mdash;")}
-    ${cell("Note", "&mdash;")}
+    ${cell("Note", dash(nc.note))}
     ${cell("Last Updated", "&mdash;")}
     </div>
     ${nc.contact ? `<h3 class="sec">Contacts (1)</h3>
