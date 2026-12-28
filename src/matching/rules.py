@@ -33,14 +33,32 @@ def needs_chow(account: dict) -> bool:
         and (account.get("outstanding_ar") or 0) > 0
 
 
-def plan_reparent(account: dict, correct_parent_id: str) -> dict:
+def plan_reparent(account: dict, correct_parent_id: str,
+                  location: dict | None = None) -> dict:
     """Return the change plan for moving an account to a new parent.
 
     Either {"action": "patch_parent", ...} or
     {"action": "chow", ...} (create new + link from old), per needs_chow.
+
+    The CHOW replacement account describes the facility as the
+    WEBSITE lists it today (name, address, phone, care type): the
+    old account is preserved untouched for billing, so every
+    correction lands on the new account, never on the old one.
     """
     if needs_chow(account):
-        new_account = {k: account.get(k) for k in _FACILITY_FIELDS}
+        if location:
+            offerings = location.get("care_offerings") or []
+            new_account = {
+                "name": location.get("name"),
+                "street": location.get("street"),
+                "city": location.get("city"),
+                "state": location.get("state"),
+                "zip": location.get("zip"),
+                "phone": location.get("phone") or "",
+                "care_type": offerings[0] if offerings else "",
+            }
+        else:
+            new_account = {k: account.get(k) for k in _FACILITY_FIELDS}
         new_account.update({
             "parent_id": correct_parent_id,
             "status": account.get("status") or "Active",

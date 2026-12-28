@@ -34,32 +34,43 @@ from mock_crm import build_seed  # noqa: E402
 from src.matching import matcher, prepare, proposals as proposals_mod  # noqa: E402
 from src.scraper import config  # noqa: E402
 
-_KIND_TO_FIX = {"reparent": "parent", "chow": "parent_chow"}
+def _update_set(p: dict) -> dict:
+    merged: dict = {}
+    for a in p["actions"]:
+        if a["op"] == "update":
+            merged.update(a["set"])
+    return merged
 
 
 def _fix_kinds(props: list[dict]) -> set[str]:
     kinds = set()
     for p in props:
-        if p["kind"] == "update_fields":
-            kinds.add("name" if set(p["changes"]) == {"name"}
-                      else "fields")
-        elif p["kind"] in _KIND_TO_FIX:
-            kinds.add(_KIND_TO_FIX[p["kind"]])
+        if p["problem"] != "needs_fix":
+            continue
+        fields = set(_update_set(p)) - {"parent_id",
+                                         "chow_current_account"}
+        if fields:
+            kinds.add("name" if fields == {"name"} else "fields")
+        if any(a["op"] == "create" for a in p["actions"]):
+            kinds.add("parent_chow")
+        elif "parent_id" in _update_set(p):
+            kinds.add("parent")
     return kinds
 
 
 def main() -> int:
     raw_locations = json.loads(config.OUTPUT_JSON.read_text(encoding="utf-8"))
     locations, _ = prepare.prepare_locations(raw_locations)
-    seed_accounts, golden = build_seed(locations)
+    seed_accounts, golden, _seed_contacts = build_seed(locations)
     accounts = prepare.prepare_accounts(seed_accounts)
 
     classified = matcher.match(locations, accounts)
     props = proposals_mod.build_proposals(classified)
     props_by_slug: dict[str, list[dict]] = {}
     for p in props:
-        if p["location_slug"]:
-            props_by_slug.setdefault(p["location_slug"], []).append(p)
+        slug = (p["match"].get("location") or {}).get("slug")
+        if slug:
+            props_by_slug.setdefault(slug, []).append(p)
 
     by_slug = {c["location"]["slug"]: c for c in classified
                if c.get("location")}
@@ -82,12 +93,14 @@ def main() -> int:
                     f"{slug}: golden {sorted(want['fix_kinds'])}, "
                     f"got {sorted(got_kinds)}")
 
-    dup_props = {p["account_id"]: p["survivor_id"] for p in props
-                 if p["kind"] == "mark_duplicate"}
+    dup_props = {p["match"]["account_id"]: p["match"]["survivor_id"]
+                 for p in props if p["problem"] == "duplicate"}
     dup_want = {d["loser"]: d["survivor"] for d in golden["duplicates"]}
-    inact = {p["account_id"] for p in props if p["kind"] == "inactivate"}
+    inact = {p["match"]["account_id"] for p in props
+             if p["problem"] == "not_on_website"}
     inact_want = set(golden["crm_only"])
-    creates = {p["location_slug"] for p in props if p["kind"] == "create"}
+    creates = {p["match"]["location"]["slug"] for p in props
+               if p["problem"] == "missing_in_crm"}
     creates_want = {s for s, g in golden["locations"].items()
                     if g["class"] == "create"}
     false_creates = sorted(creates - creates_want)

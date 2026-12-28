@@ -68,28 +68,57 @@ def main() -> int:
         pipeline.build_proposals(**paths)
         props = json.loads(paths["proposals_path"].read_text(
             encoding="utf-8"))
-        by_kind: dict[str, list[dict]] = {}
-        for p in props:
-            by_kind.setdefault(p["kind"], []).append(p)
 
-        # 1. Approving lands exactly the proposed change, per kind.
+        def by_problem(tag):
+            return [p for p in props if p["problem"] == tag]
+
+        def field_fixes():
+            return [p for p in by_problem("needs_fix")
+                    if not any(a["op"] == "create"
+                               for a in p["actions"])
+                    and "parent_id" not in update_set(p)]
+
+        def update_set(p):
+            merged = {}
+            for a in p["actions"]:
+                if a["op"] == "update":
+                    merged.update(a["set"])
+            return merged
+
+        def create_fields(p):
+            for a in p["actions"]:
+                if a["op"] == "create":
+                    return a["fields"]
+            return {}
+
+        def account_id(p):
+            return p["match"]["account_id"]
+
+        # 1. Approving lands exactly the proposed change, per
+        #    problem type.
         landed = []
-        for kind in ("update_fields", "reparent", "inactivate",
-                     "mark_duplicate"):
-            prop = by_kind[kind][0]
+        representatives = (
+            field_fixes()[:1]
+            + [p for p in by_problem("needs_fix")
+               if not any(a["op"] == "create" for a in p["actions"])
+               and "parent_id" in update_set(p)][:1]
+            + by_problem("not_on_website")[:1]
+            + by_problem("duplicate")[:1])
+        for prop in representatives:
             apply_proposal(client, prop)
-            after = client.get_account(prop["account_id"])
+            after = client.get_account(account_id(prop))
             landed.append(all(after[f] == new for f, (_o, new)
-                              in prop["changes"].items()))
+                              in update_set(prop).items()))
         check("approve_lands_change", all(landed),
-              "update_fields, reparent, inactivate and mark_duplicate "
-              "all verified field-by-field in the mock CRM")
+              "field fix, direct re-parent, inactivate and duplicate "
+              "marking all verified field-by-field in the mock CRM")
 
         # 2. CHOW: new account created, old one preserved and linked.
-        chow = by_kind["chow"][0]
-        old_before = client.get_account(chow["account_id"])
+        chow = next(p for p in by_problem("needs_fix")
+                    if any(a["op"] == "create" for a in p["actions"]))
+        old_before = client.get_account(account_id(chow))
         res = apply_proposal(client, chow)
-        old_after = client.get_account(chow["account_id"])
+        old_after = client.get_account(account_id(chow))
         check("chow_preserves_old_account",
               old_after["parent_id"] == old_before["parent_id"]
               and old_after["lifetime_revenue"]
@@ -99,18 +128,18 @@ def main() -> int:
               and old_after["chow_current_account"]
               == res["created"]["id"]
               and res["created"]["parent_id"]
-              == chow["create_fields"]["parent_id"],
+              == create_fields(chow)["parent_id"],
               f"new account {res['created']['id']} under the correct "
               "parent; old account's parent/revenue/AR untouched; "
               "chow_current_account link set")
 
         # 3. Create lands once; a second apply creates nothing new.
-        create = by_kind["create"][0]
+        create = by_problem("missing_in_crm")[0]
         apply_proposal(client, create)
         second = apply_proposal(client, create)
         n = len(client.list_accounts(
-            q=create["create_fields"]["name"],
-            zip=create["create_fields"]["zip"]))
+            q=create_fields(create)["name"],
+            zip=create_fields(create)["zip"]))
         check("create_applied_once",
               second.get("already_applied") is True and n == 1,
               f"accounts matching the created facility after two "
@@ -121,19 +150,19 @@ def main() -> int:
                          proposals_path=paths["proposals_path"],
                          decisions_path=paths["decisions_path"])
         http = app.test_client()
-        target = by_kind["inactivate"][1]
-        before = client.get_account(target["account_id"])
+        target = by_problem("not_on_website")[1]
+        before = client.get_account(account_id(target))
         http.post(f"/decide/{target['id']}/rejected")
         loaded = decisions_mod.load_decisions(paths["decisions_path"])
         check("reject_writes_nothing",
-              client.get_account(target["account_id"]) == before
+              client.get_account(account_id(target)) == before
               and loaded[target["id"]]["decision"] == "rejected",
               "account byte-identical after rejection; decision "
               "recorded in the store")
 
         # 5. Approve through the app, then re-run: nothing decided
         #    is re-proposed.
-        via_http = by_kind["update_fields"][1]
+        via_http = field_fixes()[1]
         http.post(f"/decide/{via_http['id']}/approved")
         decided_ids = {target["id"], via_http["id"]}
         pipeline.build_proposals(**paths)
@@ -145,14 +174,18 @@ def main() -> int:
               f"{len(props2)} after, 0 decided ones re-proposed")
 
         # 6. Drift: a third value appears before approval.
-        drift = next(p for p in props2 if p["kind"] == "update_fields")
-        field = next(iter(drift["changes"]))
-        client.update_account(drift["account_id"], {field: "DRIFTED"})
+        drift = next(p for p in props2
+                     if p["problem"] == "needs_fix"
+                     and not any(a["op"] == "create"
+                                 for a in p["actions"])
+                     and "parent_id" not in update_set(p))
+        field = next(iter(update_set(drift)))
+        client.update_account(account_id(drift), {field: "DRIFTED"})
         resp = http.post(f"/decide/{drift['id']}/approved")
         loaded = decisions_mod.load_decisions(paths["decisions_path"])
         check("drift_aborts_apply",
               b"DRIFT" in resp.data
-              and client.get_account(drift["account_id"])[field]
+              and client.get_account(account_id(drift))[field]
               == "DRIFTED"
               and drift["id"] not in loaded,
               "apply aborted with a drift message; the drifted "

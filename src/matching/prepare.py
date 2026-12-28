@@ -104,10 +104,12 @@ def prepare_account(account: dict) -> dict:
     account is carried through untouched as `raw`, because proposals
     and the drift check must speak about the CRM's own values.
     """
-    street = account.get("street")
-    city = account.get("city")
-    state = account.get("state")
-    zip5 = account.get("zip")
+    # The live API names these fields billing_* and the id account_id
+    # (Salesforce-style); the mock uses the plain names. Accept both.
+    street = account.get("street") or account.get("billing_street")
+    city = account.get("city") or account.get("billing_city")
+    state = account.get("state") or account.get("billing_state")
+    zip5 = account.get("zip") or account.get("billing_zip")
     zip4 = account.get("zip4")
     if not (street and city and state and zip5) and account.get("address"):
         parts = split_address(account["address"])
@@ -122,7 +124,7 @@ def prepare_account(account: dict) -> dict:
             zip5, _, extra = zip5.partition("-")
             zip4 = zip4 or (extra or None)
     return {
-        "id": account.get("id"),
+        "id": account.get("id") or account.get("account_id"),
         "name": account.get("name"),
         "name_key": name_key(account.get("name")),
         "street": street,

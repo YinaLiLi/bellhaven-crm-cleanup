@@ -19,14 +19,27 @@ _SUFFIX_MAP = {
     "circle": "cir", "highway": "hwy", "parkway": "pkwy", "trail": "trl",
 }
 
+# Directionals are written both ways ("NW" on the website, "Northwest"
+# in the CRM) and can sit before or after the street name, so they are
+# canonicalised on every token, not just the last one. The suffix map
+# is applied the same way for symmetry. (Found 2026-12-27: "4850 NW
+# Sylvania Ave" vs "4850 Northwest Sylvania Avenue" scored a street
+# miss and the pair fell out of matching entirely.)
+_DIRECTIONAL_MAP = {
+    "north": "n", "south": "s", "east": "e", "west": "w",
+    "northeast": "ne", "northwest": "nw",
+    "southeast": "se", "southwest": "sw",
+}
+
+_TOKEN_MAP = {**_SUFFIX_MAP, **_DIRECTIONAL_MAP}
+
 
 def street_key(street: str | None) -> str | None:
     """Canonical comparison key for a street address."""
     if not street:
         return None
     tokens = re.sub(r"[^a-z0-9 ]", " ", street.lower()).split()
-    if tokens and tokens[-1] in _SUFFIX_MAP:
-        tokens[-1] = _SUFFIX_MAP[tokens[-1]]
+    tokens = [_TOKEN_MAP.get(t, t) for t in tokens]
     return " ".join(tokens) or None
 
 

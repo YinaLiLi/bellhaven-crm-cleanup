@@ -49,8 +49,23 @@ def _run(locations, accounts):
     return classified, proposals_mod.build_proposals(classified)
 
 
-def _kinds(props):
-    return sorted(p["kind"] for p in props)
+def _problems(props):
+    return sorted(p["problem"] for p in props)
+
+
+def _update_set(p):
+    merged = {}
+    for a in p["actions"]:
+        if a["op"] == "update":
+            merged.update(a["set"])
+    return merged
+
+
+def _create_fields(p):
+    for a in p["actions"]:
+        if a["op"] == "create":
+            return a["fields"]
+    return {}
 
 
 def test_clean_match_proposes_nothing():
@@ -63,8 +78,8 @@ def test_outdated_name_is_a_field_fix():
     _, props = _run([_loc()], [
         _acct(name="Maplewood Senior Living"),
         prepare_account(PARENT)])
-    assert _kinds(props) == ["update_fields"]
-    assert props[0]["changes"]["name"] == [
+    assert _problems(props) == ["needs_fix"]
+    assert _update_set(props[0])["name"] == [
         "Maplewood Senior Living", "Bellhaven of Maplewood"]
 
 
@@ -73,8 +88,10 @@ def test_wrong_parent_without_billing_history_repairs_directly():
         _acct(parent_id="sunrise-hq"), prepare_account(PARENT),
         _acct(id="sunrise-hq", name="Sunrise Senior Living",
               parent_id=None)])
-    assert _kinds(props) == ["reparent"]
-    assert props[0]["changes"]["parent_id"] == [
+    assert _problems(props) == ["needs_fix"]
+    # A direct re-parent is a single update of parent_id - no create.
+    assert [a["op"] for a in props[0]["actions"]] == ["update"]
+    assert _update_set(props[0])["parent_id"] == [
         "sunrise-hq", "bellhaven-hq"]
 
 
@@ -85,16 +102,36 @@ def test_wrong_parent_with_revenue_and_ar_uses_chow():
         prepare_account(PARENT),
         _acct(id="sunrise-hq", name="Sunrise Senior Living",
               parent_id=None)])
-    assert _kinds(props) == ["chow"]
-    assert props[0]["create_fields"]["parent_id"] == "bellhaven-hq"
-    assert props[0]["create_fields"]["name"] == "Bellhaven of Maplewood"
+    assert _problems(props) == ["needs_fix"]
+    # CHOW is two actions, in order: create the replacement under the
+    # correct parent, then link the old account to it. The old
+    # account's parent_id is never an update target.
+    assert [a["op"] for a in props[0]["actions"]] == ["create", "update"]
+    assert _create_fields(props[0])["parent_id"] == "bellhaven-hq"
+    assert _create_fields(props[0])["name"] == "Bellhaven of Maplewood"
+    link = _update_set(props[0])
+    assert set(link) == {"chow_current_account"}
+    assert link["chow_current_account"][1] == "$created"
+
+
+def test_field_fix_and_parent_fix_are_separate_proposals():
+    # One facility, two problems: the reviewer must be able to
+    # approve the rename and reject the re-parent, or vice versa.
+    _, props = _run([_loc()], [
+        _acct(name="Maplewood Senior Living", parent_id="sunrise-hq"),
+        prepare_account(PARENT),
+        _acct(id="sunrise-hq", name="Sunrise Senior Living",
+              parent_id=None)])
+    assert _problems(props) == ["needs_fix", "needs_fix"]
+    sets = sorted(tuple(sorted(_update_set(p))) for p in props)
+    assert sets == [("name",), ("parent_id",)]
 
 
 def test_location_without_account_is_a_create():
     _, props = _run([_loc()], [prepare_account(PARENT)])
-    assert _kinds(props) == ["create"]
-    assert props[0]["create_fields"]["parent_id"] == "bellhaven-hq"
-    assert props[0]["create_fields"]["zip"] == "44280"
+    assert _problems(props) == ["missing_in_crm"]
+    assert _create_fields(props[0])["parent_id"] == "bellhaven-hq"
+    assert _create_fields(props[0])["zip"] == "44280"
 
 
 def test_bellhaven_account_off_website_is_an_inactivate():
@@ -103,18 +140,34 @@ def test_bellhaven_account_off_website_is_an_inactivate():
                   zip="45502")
     _, props = _run([_loc()], [
         _acct(), ghost, prepare_account(PARENT)])
-    assert _kinds(props) == ["inactivate"]
-    assert props[0]["account_id"] == "acct-9"
+    assert _problems(props) == ["not_on_website"]
+    assert props[0]["match"]["account_id"] == "acct-9"
+    # Inactivation is an update of the status field; there is no
+    # delete action.
+    assert _update_set(props[0])["status"][1] == "Inactive"
 
 
 def test_duplicate_copy_is_marked_not_merged():
     copy = _acct(id="acct-2", name="Bellhaven of Maplewood (old record)")
     _, props = _run([_loc()], [
         _acct(lifetime_revenue=5000), copy, prepare_account(PARENT)])
-    assert _kinds(props) == ["mark_duplicate"]
-    assert props[0]["account_id"] == "acct-2"
-    assert props[0]["changes"]["duplicate_of_account"] == [None, "acct-1"]
-    assert props[0]["changes"]["status"][1] == "Inactive"
+    assert _problems(props) == ["duplicate"]
+    assert props[0]["match"]["account_id"] == "acct-2"
+    assert _update_set(props[0])["duplicate_of_account"] == [None, "acct-1"]
+    assert _update_set(props[0])["status"][1] == "Inactive"
+
+
+def test_same_address_different_parent_is_not_a_duplicate():
+    # Another operator's account at the same street + ZIP is the
+    # residue of a parent move, not a duplicate of the Bellhaven
+    # account: no proposal may touch it.
+    twin = _acct(id="acct-2", name="Sunrise of Maplewood",
+                 parent_id="sunrise-hq")
+    _, props = _run([_loc()], [
+        _acct(), twin, prepare_account(PARENT),
+        _acct(id="sunrise-hq", name="Sunrise Senior Living",
+              parent_id=None)])
+    assert props == []
 
 
 def test_other_operators_account_is_ignored():
@@ -124,7 +177,7 @@ def test_other_operators_account_is_ignored():
         _acct(), other, prepare_account(PARENT),
         _acct(id="sunrise-hq", name="Sunrise Senior Living",
               parent_id=None)])
-    assert _kinds(props) == []
+    assert _problems(props) == []
     assert all(c["account"] is None or c["account"]["id"] != "acct-7"
                for c in classified if c["class"] == "crm_only")
 
@@ -148,3 +201,71 @@ def test_proposal_ids_are_deterministic():
     _, first = _run([_loc()], [prepare_account(PARENT)])
     _, second = _run([_loc()], [prepare_account(PARENT)])
     assert [p["id"] for p in first] == [p["id"] for p in second]
+
+
+def _contact(name, title="Administrator", cid="ct-1", acct="acct-1"):
+    return {"contact_id": cid, "account_id": acct, "name": name,
+            "title": title, "email": "", "phone": "", "is_active": True}
+
+
+def test_contact_agreement_proposes_nothing():
+    classified, _ = _run([_loc()], [_acct(), prepare_account(PARENT)])
+    props = proposals_mod.build_proposals(classified, [_contact("J E")])
+    assert props == []
+
+
+def test_contact_name_mismatch_replaces_never_renames():
+    classified, _ = _run([_loc()], [_acct(), prepare_account(PARENT)])
+    props = proposals_mod.build_proposals(
+        classified, [_contact("Someone Else")])
+    assert len(props) == 1
+    p = props[0]
+    assert p["problem"] == "needs_fix"
+    assert [a["op"] for a in p["actions"]] == [
+        "update_contact", "create_contact"]
+    retire, create = p["actions"]
+    assert retire["contact_id"] == "ct-1"
+    assert retire["set"] == {"is_active": [True, False]}
+    assert create["fields"]["name"] == "J E"
+    assert create["fields"]["title"] == "Administrator"
+
+
+def test_phone_difference_is_its_own_proposal():
+    acct = _acct()
+    acct["raw"]["phone"] = "(330) 555-9999"
+    classified, _ = _run([_loc()], [acct, prepare_account(PARENT)])
+    props = proposals_mod.build_proposals(classified, [])
+    phone_props = [p for p in props
+                   if any(a["op"] == "update"
+                          and "phone" in a["set"]
+                          for a in p["actions"])]
+    assert len(phone_props) == 1
+    assert _update_set(phone_props[0])["phone"] == [
+        "(330) 555-9999", "(330) 555-0142"]
+
+
+def test_missing_administrator_contact_is_a_create_proposal():
+    classified, _ = _run([_loc()], [_acct(), prepare_account(PARENT)])
+    nursing = _contact("X Y", title="Director of Nursing")
+    props = proposals_mod.build_proposals(classified, [nursing])
+    assert len(props) == 1
+    action = props[0]["actions"][0]
+    assert action["op"] == "create_contact"
+    assert action["fields"]["name"] == "J E"
+    assert action["fields"]["title"] == "Administrator"
+    assert action["fields"]["account_id"] == "acct-1"
+
+
+def test_chow_contact_is_created_on_the_new_account():
+    acct = _acct(parent_id="other-parent", lifetime_revenue=5000,
+                 outstanding_ar=100)
+    classified, _ = _run([_loc()], [acct, prepare_account(PARENT)])
+    props = proposals_mod.build_proposals(classified, [])
+    assert len(props) == 1
+    p = props[0]
+    assert [a["op"] for a in p["actions"]] == [
+        "create", "update", "create_contact"]
+    cc = p["actions"][2]
+    assert cc["fields"]["account_id"] == "$created"
+    assert cc["fields"]["name"] == "J E"
+    assert cc["fields"]["title"] == "Administrator"

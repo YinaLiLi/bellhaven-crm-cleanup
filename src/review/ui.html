@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellhaven CRM Cleanup - Review (demo)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: #edf0f4; color: #16283a; margin: 0; }
+  .topbar { background: #1f3a5f; color: #fff; display: flex; align-items: center;
+    padding: 12px 22px; }
+  .topbar .logo { font-weight: 700; font-size: 17px; }
+  .resetbtn { margin-left: auto; background: transparent; color: #fff;
+    border: 1px solid rgba(255,255,255,.55); border-radius: 6px;
+    padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  .topbar .pill { background: rgba(255,255,255,.18); color: #dbe7f5;
+    font-size: 12px; padding: 3px 12px; border-radius: 999px; }
+  .topbar .nav { font-size: 14px; color: #fff; }
+  .topbar .sandbox { font-size: 14px; color: #a9bfd8; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
+  /* ---- list page ---- */
+  header.top { margin-bottom: 12px; }
+  header.top h1 { font-size: 20px; margin: 0 0 4px; }
+  header.top .meta { font-size: 12px; color: #64748b; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .controls input[type=search] { flex: 1 1 220px; padding: 8px 10px;
+    border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+  .chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .chip.on { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
+  .aa { border: none; border-radius: 8px; padding: 8px 18px;
+    font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; }
+  .aa-ok { background: #2e7d43; } .aa-no { background: #b04a4a; }
+  .aa:hover { filter: brightness(1.1); }
+  table.stores { width: 100%; border-collapse: collapse; background: #fff;
+    border: 1px solid #d7dde5; border-radius: 10px; overflow: hidden; }
+  table.stores th { text-align: left; font-size: 12px; letter-spacing: .06em;
+    color: #64748b; background: #f6f8fa; padding: 10px 14px;
+    border-bottom: 1px solid #d7dde5; }
+  table.stores td { padding: 12px 14px; font-size: 15px;
+    border-bottom: 1px solid #e6ebf0; vertical-align: middle; }
+  table.stores tr.srow { cursor: pointer; }
+  table.stores tr.srow:hover td { background: #f6f8fa; }
+  table.stores .nm { font-weight: 600; }
+  table.stores .chev { color: #94a3b8; font-size: 20px; text-align: right; }
+  .row { background: #fff; border: 1px solid #d7dde5; border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center;
+    gap: 10px; cursor: pointer; }
+  .row:hover { border-color: #94a3b8; }
+  .row .nm { font-weight: 600; font-size: 15px; }
+  .row .sub { color: #64748b; font-size: 12px; }
+  .row .sp { flex: 1; }
+  .tag { font-size: 11px; font-weight: 600; padding: 3px 8px;
+    border-radius: 999px; white-space: nowrap; }
+  .tag.match { background: #e2f2e6; color: #2e7d43; }
+  .tag.issues { background: #fdf0dd; color: #9a6206; }
+  .tag.new { background: #e3ecfa; color: #2f5aa8; }
+  .tag.inactive { background: #eceff3; color: #5b6b7f; }
+  .tag.duplicate { background: #efe7f8; color: #6a4a9e; }
+  .badge { position: absolute; top: -8px; right: -20px; background: #e8322a;
+    color: #fff; font-size: 11px; font-weight: 700; min-width: 18px;
+    height: 18px; border-radius: 999px; display: inline-flex;
+    align-items: center; justify-content: center; padding: 0 5px; }
+  .dot { position: absolute; top: -4px; right: -13px; background: #e8322a;
+    width: 9px; height: 9px; border-radius: 50%; }
+  .nmwrap { position: relative; display: inline-block; }
+  .lbl { font-size: 11px; color: #8a97a5; min-height: 14px; }
+  .empty { color: #64748b; text-align: center; padding: 30px 0; }
+  /* ---- detail page: copied from the CRM account page ---- */
+  .crumb { font-size: 13px; color: #2563eb; margin-bottom: 6px; }
+  .crumb b { color: #16283a; font-weight: 600; }
+  .crumb a { color: #2563eb; text-decoration: none; cursor: pointer; }
+  .titlebar { display: flex; align-items: flex-start; gap: 10px; }
+  .titlebar h1 { font-size: 27px; margin: 0; color: #12263a; }
+  .acctid { color: #7c8aa0; font-size: 15px; margin: 6px 0 16px; }
+  .btns { margin-left: auto; display: flex; gap: 8px; }
+  .ok, .no { border: none; border-radius: 50%; width: 30px; height: 30px;
+    font-size: 15px; cursor: pointer; color: #fff; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .ok { background: #2e7d43; } .no { background: #b04a4a; }
+  .ok:hover, .no:hover { filter: brightness(1.15); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 176px;
+    gap: 18px; align-items: start; }
+  .rail { position: sticky; top: 18px; display: flex; flex-direction: column;
+    gap: 10px; align-items: flex-start; }
+  .rail button { border: none; border-radius: 8px; padding: 12px 10px;
+    font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; }
+  .rail .okb { background: #2e7d43; }
+  .rail .nob { background: #b04a4a; }
+  .rail .navb { background: #fff; color: #1f3a5f; border: 1.5px solid #b9c6d4; }
+  table.contacts tr.newrow td { background: #fbeeee; }
+  .card.newcard { background: #fdf3f3; }
+  .card.newcard.hl { box-shadow: 0 0 0 4px rgba(200,90,90,.22); }
+  table.contacts tr.hl td { background: #f3d5d5; }
+  .navpill { display: inline-flex; align-items: stretch; background: #e8edf2;
+    border-radius: 999px; padding: 2px 4px; }
+  .navpill button { background: none; border: none; color: #43536a;
+    font-size: 19px; line-height: 1; padding: 3px 13px; cursor: pointer; }
+  .navpill button:hover { color: #16283a; }
+  .navpill .navdiv { width: 1px; background: #c3ccd6; margin: 4px 0; }
+  .rail button:hover { filter: brightness(1.12); }
+  .rail .state { font-size: 13px; color: #64748b; text-align: center; }
+  .newbox.hl, .newname.hl { box-shadow: 0 0 0 4px rgba(200,90,90,.22);
+    background: #fbeeee; }
+  .statepill { display: inline-block; font-size: 12px; font-weight: 700;
+    padding: 2px 10px; border-radius: 999px; color: #fff; }
+  .statepill.approved { background: #e2f2e6; color: #2e7d43; }
+  .statepill.rejected { background: #f6e3e3; color: #a03d3d; }
+  .card { background: #fff; border: 1px solid #d7dde5; border-radius: 10px;
+    padding: 26px 28px 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr;
+    column-gap: 36px; }
+  .cell { padding: 10px 0 14px; border-bottom: 1px solid #e6ebf0; }
+  .cell .lab { font-size: 11px; letter-spacing: .08em; color: #64748b;
+    text-transform: uppercase; margin-bottom: 5px; }
+  .cell .val { font-size: 16px; color: #16283a; }
+  .cell .val a { color: #6a4a9e; }
+  .pill { display: inline-block; background: #e2f2e6; color: #2e7d43;
+    font-size: 13px; font-weight: 600; padding: 2px 10px;
+    border-radius: 999px; }
+  .pill.off { background: #c3ccd6; color: #33404f; }
+  .newbox { border: 1.5px solid #d9a0a0; border-radius: 6px; padding: 3px 8px;
+    background: #ffe0da; font-weight: 600; font-size: 14px;
+    display: inline-block; }
+  .arrow { color: #b04a4a; font-weight: 700; margin: 0 6px; }
+  .newname { border: 1.5px solid #d9a0a0; border-radius: 6px; padding: 2px 8px;
+    background: #ffe0da; font-size: 20px; font-weight: 600;
+    display: inline-block; }
+  h3.sec { font-size: 14px; letter-spacing: .06em; color: #475569;
+    text-transform: uppercase; margin: 26px 0 10px; }
+  table.contacts { width: 100%; border-collapse: collapse; background: #fff;
+    border: 1px solid #d7dde5; border-radius: 10px; overflow: hidden; }
+  table.contacts th { text-align: left; font-size: 12px; letter-spacing: .06em;
+    color: #64748b; background: #f6f8fa; padding: 10px 14px;
+    border-bottom: 1px solid #d7dde5; }
+  table.contacts td { padding: 12px 14px; font-size: 15px;
+    border-bottom: 1px solid #e6ebf0; }
+  .item { background: #fff; border: 1px solid #d7dde5; border-radius: 8px;
+    padding: 12px 14px; margin-top: 10px; display: flex; gap: 10px;
+    align-items: center; }
+  .item .t { font-weight: 600; font-size: 14px; }
+  .item .n { color: #64748b; font-size: 12px; }
+  .item .sp { flex: 1; }
+  .done { color: #94a3b8; text-decoration: line-through; }
+  .source { margin-top: 16px; font-size: 12px; color: #64748b; }
+  .source a { color: #2563eb; }
+</style></head><body>
+<div class="topbar"><span class="logo">CRM Review System</span>
+<button class="resetbtn" onclick="doReset()">Reset CRM</button></div>
+<div class="wrap" id="app"></div>
+<script>
+const STORES = __DATA__;
+const TAG_TXT = {match: "Match", issues: "Match with issues",
+  new: "New site", inactive: "Inactive site", duplicate: "Duplicate"};
+let level1 = "all", subSel = new Set(), query = "";
+const decided = __DECIDED__;
+
+function pendingItems(st) { return st.items.filter(i => !decided[i.id]); }
+function storeState(st) {
+  const ds = st.items.map(i => decided[i.id]).filter(Boolean);
+  if (!ds.length) return "";
+  if (ds.length < st.items.length) return "partial";
+  return ds.every(d => d === "approved") ? "approved" : "decided";
+}
+function visibleStores() {
+  return STORES.filter(st => {
+    if (level1 === "match" && st.tag !== "match") return false;
+    if (level1 === "review" && st.tag === "match") return false;
+    if (level1 === "review" && subSel.size && !subSel.has(st.tag))
+      return false;
+    if (query && !st.search.includes(query)) return false;
+    return true;
+  });
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"]/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function renderList() {
+  const tabs = [["all","All"],["review","Needs review"],["match","Match"]]
+    .map(([k,t]) => `<button class="chip ${level1===k?"on":""}"
+      onclick="setLevel1('${k}')">${t}</button>`).join("");
+  const subs = level1 === "review"
+    ? [["issues","Match with issues"],["new","New site"],
+       ["inactive","Inactive site"],["duplicate","Duplicate"]]
+      .map(([k,t]) => `<button class="chip ${subSel.has(k)?"on":""}"
+        onclick="toggleSub('${k}')">${t}</button>`).join("")
+    : "";
+  let h = `<header class="top">
+    <div class="meta">Website data as of __SCRAPED__</div></header>
+  <div class="controls">
+    <input type="search" placeholder="Search name, state, address..."
+      value="${esc(query)}" oninput="setQuery(this.value)">
+    <button class="aa aa-ok" onclick="decideAllShown('approved')">&#10003; All</button>
+    <button class="aa aa-no" onclick="decideAllShown('rejected')">&#10007; All</button>
+  </div>
+  <div class="controls">${tabs}</div>
+  ${subs ? `<div class="controls" style="margin-top:-4px">${subs}</div>` : ""}`;
+  const vis = visibleStores();
+  if (!vis.length) {
+    h += `<div class="empty">Nothing left here.</div>`;
+  } else {
+    let rows = "";
+    for (const st of vis) {
+      const pend = pendingItems(st);
+      const badge = !pend.length ? ""
+        : st.tag === "match" ? `<span class="dot"></span>`
+        : `<span class="badge">${pend.length}</span>`;
+      const lbls = `<div class="lbl">${st.tag === "issues"
+        ? pend.map(i => esc(i.title)).join(" &middot; ") : ""}</div>`;
+      const sstate = storeState(st);
+      const stateTxt = !pend.length && sstate === "approved"
+        ? ` <span class="statepill approved">Approved</span>`
+        : !pend.length && sstate === "decided"
+          ? ` <span class="statepill rejected">Rejected</span>` : "";
+      rows += `<tr class="srow" onclick="openStore('${st.key}')">
+        <td><span class="nmwrap"><span class="nm">${esc(st.display_name)}</span>${badge}</span>${stateTxt}${lbls}</td>
+        <td>${esc(st.city)}, ${esc(st.state)}</td>
+        <td><span class="tag ${st.tag}">${TAG_TXT[st.tag]}</span></td></tr>`;
+    }
+    h += `<table class="stores"><tr><th>NAME</th><th>CITY / STATE</th>
+      <th>CLASSIFICATION</th></tr>${rows}</table>`;
+  }
+  document.getElementById("app").innerHTML = h;
+}
+function setLevel1(f) { level1 = f; subSel.clear(); renderList(); }
+function toggleSub(k) {
+  if (subSel.has(k)) subSel.delete(k); else subSel.add(k);
+  renderList();
+}
+function setQuery(q) {
+  query = q.toLowerCase(); renderList();
+  const inp = document.querySelector("input[type=search]");
+  inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+}
+function decideAllShown(how) {
+  const ids = [];
+  for (const st of visibleStores())
+    for (const i of pendingItems(st)) ids.push(i.id);
+  postDecide(ids, how, () => renderList());
+}
+let busy = false;
+function postDecide(ids, how, done) {
+  if (busy) return;
+  busy = true;
+  fetch("/api/decide_all", {method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ids: ids, decision: how})})
+    .then(r => r.json()).then(res => {
+      busy = false;
+      for (const id in (res.decided || {})) decided[id] = res.decided[id];
+      const errs = Object.values(res.errors || {});
+      if (errs.length) alert(errs[0]);
+      done && done();
+    }).catch(e => { busy = false; alert("Request failed: " + e); });
+}
+function decide(itemId, how) {
+  postDecide([itemId], how, () => {
+    if (current && pendingItems(current).length === 0) maybeAdvance();
+    else if (current) renderDetail(current);
+  });
+}
+function maybeAdvance() {
+  const idx = STORES.findIndex(s => s.key === current.key);
+  const nxt = STORES.slice(idx + 1).concat(STORES.slice(0, idx))
+    .find(s => pendingItems(s).length);
+  if (nxt) { openStore(nxt.key); window.scrollTo(0, 0); }
+  else { renderList(); window.scrollTo(0, 0); }
+}
+function hlc(on) {
+  const t = document.querySelector("table.contacts");
+  if (t) t.style.boxShadow = on ? "0 0 0 4px rgba(200,90,90,.22)" : "";
+}
+function hl(itemId, on) {
+  document.querySelectorAll(`[data-box="${itemId}"]`)
+    .forEach(el => el.classList.toggle("hl", on));
+}
+function decideAll(how) {
+  postDecide(pendingItems(current).map(i => i.id), how,
+             () => maybeAdvance());
+}
+let current = null;
+function doReset() {
+  if (!confirm("Reset the CRM to its original state? Applied changes "
+      + "are undone and all review decisions are cleared.")) return;
+  fetch("/api/reset", {method: "POST"})
+    .then(r => r.json()).then(res => {
+      if (!res.ok) { alert(res.error || "Reset failed."); return; }
+      alert("CRM reset: " + res.report.accounts_restored
+        + " accounts restored, " + res.report.accounts_neutralized
+        + " created accounts inactivated, "
+        + res.report.contacts_restored + " contacts restored, "
+        + res.report.contacts_deactivated + " created contacts "
+        + "deactivated. Decisions cleared; proposals rebuilt.");
+      location.reload();
+    }).catch(e => alert("Reset failed: " + e));
+}
+function stepStore(dir) {
+  const idx = STORES.findIndex(s => s.key === current.key);
+  const nxt = STORES[idx + dir];
+  if (nxt) { openStore(nxt.key); window.scrollTo(0, 0); }
+}
+function openStore(key) {
+  current = STORES.find(s => s.key === key);
+  renderDetail(current);
+}
+function cell(lab, valHtml) {
+  return `<div class="cell"><div class="lab">${lab}</div>
+    <div class="val">${valHtml}</div></div>`;
+}
+function renderDetail(st) {
+  const c = st.card;
+  const owner = {};   // cell key -> item owning the change
+  const KEY_ORDER = ["title", "parent", "status", "care", "phone",
+    "street", "cityline", "chow", "dupof", "note"];
+  const firstKey = {};   // item id -> the one cell showing its buttons
+  for (const i of st.items) {
+    for (const f in i.changes) owner[f] = i;
+    const ks = KEY_ORDER.filter(k => k in i.changes);
+    if (ks.length) firstKey[i.id] = ks[0];
+  }
+  function val(key, plain) {
+    const o = owner[key];
+    if (o && !decided[o.id]) {
+      const btns = key === "chow" || key !== firstKey[o.id] ? ""
+        : `<button class="ok" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','approved')">&#10003;</button> ` +
+          `<button class="no" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','rejected')">&#10007;</button>`;
+      return `${plain}<span class="arrow">&rarr;</span>` +
+        `<span class="newbox" data-box="${o.id}">${esc(o.changes[key])}</span> ` + btns;
+    }
+    if (o && decided[o.id] === "approved") {
+      let nv;
+      if (key === "status")
+        nv = o.changes[key] === "Active"
+          ? `<span class="pill">Active</span>`
+          : `<span class="pill off">${esc(o.changes[key])}</span>`;
+      else if (key === "parent" || key === "chow")
+        nv = `<a href="#" onclick="return false">${esc(o.changes[key])}</a>`;
+      else nv = esc(o.changes[key]);
+      return `${nv} <span class="statepill approved">Approved</span>`;
+    }
+    if (o && decided[o.id] === "rejected")
+      return `${plain} <span class="statepill rejected">Rejected</span>`;
+    return plain;
+  }
+  const dash = v => v ? esc(v) : "&mdash;";
+  const titleChange = owner["title"];
+  let titleHtml = esc(st.display_name);
+  if (titleChange && !decided[titleChange.id]) {
+    titleHtml += `<span class="arrow">&rarr;</span><span class="newname" data-box="${titleChange.id}">${esc(titleChange.changes.title)}</span> ` +
+      `<button class="ok" onmouseover="hl('${titleChange.id}',true)" onmouseout="hl('${titleChange.id}',false)" onclick="decide('${titleChange.id}','approved')">&#10003;</button> ` +
+      `<button class="no" onmouseover="hl('${titleChange.id}',true)" onmouseout="hl('${titleChange.id}',false)" onclick="decide('${titleChange.id}','rejected')">&#10007;</button>`;
+  } else if (titleChange && decided[titleChange.id] === "approved") {
+    titleHtml = `${esc(titleChange.changes.title)} <span class="statepill approved">Approved</span>`;
+  } else if (titleChange && decided[titleChange.id] === "rejected") {
+    titleHtml += ` <span class="statepill rejected">Rejected</span>`;
+  }
+  const statusHtml = c.status === "Active"
+    ? `<span class="pill">Active</span>` : `<span class="pill off">${esc(c.status)}</span>`;
+  let h = `<div class="crumb"><a onclick="renderList()">Accounts</a> / <b>${esc(st.display_name)}</b></div>
+  <div class="titlebar"><h1>${titleHtml}</h1>
+    <span class="tag ${st.tag}" style="margin-top:8px">${TAG_TXT[st.tag]}</span></div>
+  <div class="acctid">${c.id ? esc(c.id) : "No CRM account yet"}</div>
+  <div class="detail-grid"><div class="maincol">
+  <div class="card"><div class="grid">
+    ${cell("Parent Account", val("parent", `<a href="#" onclick="return false">${dash(c.parent)}</a>`))}
+    ${cell("Status", val("status", statusHtml))}
+    ${cell("Care Type", val("care", dash(c.care)))}
+    ${cell("Phone", val("phone", dash(c.phone)))}
+    ${cell("Billing Street", val("street", dash(c.street)))}
+    ${cell("Billing City / State / ZIP", val("cityline", dash(c.cityline)))}
+    ${cell("Lifetime Revenue", dash(c.revenue))}
+    ${cell("Outstanding AR", dash(c.ar))}
+    ${cell("CHOW Current Account", val("chow", dash(c.chow)))}
+    ${cell("Duplicate Of", val("dupof", dash(c.dupof)))}
+    ${cell("Note", val("note", dash(c.note)))}
+    ${cell("Last Updated", dash(c.updated))}
+  </div></div>`;
+  const chowItem = st.items.find(i => i.chow_card);
+  if (chowItem && decided[chowItem.id] !== "rejected") {
+    const nc = chowItem.chow_card;
+    const d = decided[chowItem.id];
+    h += `<div class="card ${d ? "" : "newcard"}" ${d ? "" : `data-box="${chowItem.id}"`} style="margin-top:14px">
+    <div class="titlebar"><h1 style="font-size:22px">${esc(nc.name)}</h1>
+      <span class="tag new" style="margin-top:6px">New account</span>
+      ${d ? `<span class="statepill approved" style="margin-left:auto">Approved</span>`
+          : `<span style="margin-left:auto"><button class="ok" onmouseover="hl('${chowItem.id}',true)" onmouseout="hl('${chowItem.id}',false)" onclick="decide('${chowItem.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${chowItem.id}',true)" onmouseout="hl('${chowItem.id}',false)" onclick="decide('${chowItem.id}','rejected')">&#10007;</button></span>`}
+    </div>
+    <div class="acctid">New account - created if approved</div>
+    <div class="grid">
+    ${cell("Parent Account", `<a href="#" onclick="return false">${esc(nc.parent)}</a>`)}
+    ${cell("Status", `<span class="pill">Active</span>`)}
+    ${cell("Care Type", dash(nc.care))}
+    ${cell("Phone", dash(nc.phone))}
+    ${cell("Billing Street", dash(nc.street))}
+    ${cell("Billing City / State / ZIP", dash(nc.cityline))}
+    ${cell("Lifetime Revenue", "$0")}
+    ${cell("Outstanding AR", "$0")}
+    ${cell("CHOW Current Account", "&mdash;")}
+    ${cell("Duplicate Of", "&mdash;")}
+    ${cell("Note", "&mdash;")}
+    ${cell("Last Updated", "&mdash;")}
+    </div>
+    ${nc.contact ? `<h3 class="sec">Contacts (1)</h3>
+    <table class="contacts"><tr><th>NAME</th><th>TITLE</th><th>EMAIL</th>
+    <th>PHONE</th><th>STATUS</th></tr>
+    <tr class="${d ? "" : "newrow"}"><td>${esc(nc.contact)}</td><td>Administrator</td>
+    <td>&mdash;</td><td>&mdash;</td>
+    <td><span class="pill">Active</span></td></tr></table>` : ""}
+    </div>`;
+  }
+  const pendN = pendingItems(st).length;
+  const railBtns = pendN === 0
+    ? `<span class="statepill ${storeState(st) === "approved" ? "approved" : "rejected"}">${storeState(st) === "approved" ? "Approved" : "Rejected"}</span>`
+    : st.tag === "match"
+      ? `<button class="okb" onclick="decideAll('approved')">&#10003; All</button>`
+      : pendN >= 2
+        ? `<button class="okb" onclick="decideAll('approved')">&#10003; All</button>
+           <button class="nob" onclick="decideAll('rejected')">&#10007; All</button>`
+        : "";
+  const cAdd = st.items.find(i => i.contact && i.title.startsWith("Add"));
+  const cRep = st.items.find(i => i.contact && i.title.startsWith("Replace"));
+  const repOk = cRep && decided[cRep.id] === "approved";
+  const repShown = cRep && decided[cRep.id] !== "rejected";
+  const addShown = cAdd && decided[cAdd.id] !== "rejected";
+  if (st.contacts.length || addShown || repShown) {
+    let rows = st.contacts.map(ct => {
+      const isOld = repShown && ct.title === "Administrator"
+        && ct.name === cRep.contact_old && ct.is_active;
+      let status;
+      if (isOld && !repOk)
+        status = `<span class="pill">Active</span><span class="arrow">&rarr;</span><span class="newbox" data-box="${cRep.id}">Inactive</span>`;
+      else if ((isOld && repOk) || !ct.is_active)
+        status = '<span class="pill off">Inactive</span>';
+      else status = '<span class="pill">Active</span>';
+      return `<tr><td>${esc(ct.name)}</td><td>${esc(ct.title)}</td>
+    <td>${esc(ct.email) || "&mdash;"}</td><td>${esc(ct.phone) || "&mdash;"}</td>
+    <td>${status}</td></tr>`;
+    }).join("");
+    if (addShown) {
+      if (!decided[cAdd.id])
+        rows += `<tr class="newrow" data-box="${cAdd.id}"><td>${esc(cAdd.contact_new)}</td><td>Administrator</td>
+    <td>&mdash;</td><td>&mdash;</td>
+    <td><span class="pill">Active</span> <button class="ok" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','rejected')">&#10007;</button></td></tr>`;
+      else
+        rows += `<tr><td>${esc(cAdd.contact_new)} <span class="statepill approved">Approved</span></td><td>Administrator</td>
+    <td>&mdash;</td><td>&mdash;</td>
+    <td><span class="pill">Active</span></td></tr>`;
+    }
+    if (repShown) {
+      if (!repOk)
+        rows += `<tr class="newrow" data-box="${cRep.id}"><td>${esc(cRep.contact_new)}</td><td>Administrator</td>
+    <td>&mdash;</td><td>&mdash;</td>
+    <td><span class="pill">Active</span> <button class="ok" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','rejected')">&#10007;</button></td></tr>`;
+      else
+        rows += `<tr><td>${esc(cRep.contact_new)} <span class="statepill approved">Approved</span></td><td>Administrator</td>
+    <td>&mdash;</td><td>&mdash;</td>
+    <td><span class="pill">Active</span></td></tr>`;
+    }
+    const count = st.contacts.length + (addShown ? 1 : 0) + (repShown ? 1 : 0);
+    h += `<h3 class="sec">Contacts (${count})</h3>
+    <table class="contacts"><tr><th>NAME</th><th>TITLE</th><th>EMAIL</th>
+    <th>PHONE</th><th>STATUS</th></tr>${rows}</table>`;
+  }
+  for (const i of st.items) {
+    if (i.id.startsWith("match-")) continue;  // rail buttons decide it
+    if (i.chow_card && decided[i.id] !== "rejected") continue;
+    if (Object.keys(i.changes).length) continue;  // shown as red boxes
+    if (i.contact && i.title.startsWith("Add")
+        && decided[i.id] !== "rejected") continue;  // row in the table
+    if (i.contact && i.title.startsWith("Replace")
+        && decided[i.id] !== "rejected") continue;  // rows in the table
+    const hov = i.contact
+      ? ` onmouseover="hlc(true)" onmouseout="hlc(false)"` : "";
+    const d = decided[i.id];
+    h += `<div class="item"><div><div class="t">${esc(i.title)}</div>
+      ${i.notes ? `<div class="n">${esc(i.notes)}</div>` : ""}</div><div class="sp"></div>
+      ${d ? `<span class="statepill ${d}">${d === "approved" ? "Approved" : "Rejected"}</span>`
+          : `<button class="ok"${hov} onclick="decide('${i.id}','approved')">&#10003;</button>
+             <button class="no"${hov} onclick="decide('${i.id}','rejected')">&#10007;</button>`}
+      </div>`;
+  }
+  if (st.source_url) {
+    h += `<div class="source">Source: Bellhaven website - <a href="${esc(st.source_url)}" target="_blank">${esc(st.source_url)}</a> (scraped __SCRAPED__)</div>`;
+  } else {
+    h += `<div class="source">Source: CRM account - not listed on the Bellhaven website (as of __SCRAPED__)</div>`;
+  }
+  h += `</div><div class="rail">
+    <div class="navpill">
+      <button onclick="stepStore(-1)">&#8249;</button>
+      <span class="navdiv"></span>
+      <button onclick="stepStore(1)">&#8250;</button>
+    </div>
+    ${railBtns}
+  </div></div>`;
+  document.getElementById("app").innerHTML = h;
+}
+renderList();
+</script></body></html>

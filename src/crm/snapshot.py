@@ -21,18 +21,26 @@ from src.scraper import config  # noqa: E402
 
 
 def refresh_snapshot(client: CRMClient | None = None,
-                     out_path: Path | None = None) -> int:
-    """Fetch all accounts via the CRM client and write the snapshot.
+                     out_path: Path | None = None,
+                     contacts_path: Path | None = None) -> int:
+    """Fetch all accounts (and contacts) and write the snapshots.
 
     Returns the number of accounts stored. Output is sorted by id so
-    two snapshots of the same CRM diff cleanly.
+    two snapshots of the same CRM diff cleanly. Contacts land beside
+    the accounts file unless contacts_path says otherwise.
     """
     client = client or CRMClient()
     out_path = out_path or config.CRM_ACCOUNTS_JSON
     accounts = client.list_accounts()
-    accounts.sort(key=lambda a: str(a.get("id")))
+    accounts.sort(key=lambda a: str(a.get("id") or a.get("account_id")))
     out_path.write_text(
         json.dumps(accounts, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8")
+    contacts_path = contacts_path or out_path.with_name("crm_contacts.json")
+    contacts = client.list_contacts()
+    contacts.sort(key=lambda c: str(c.get("contact_id")))
+    contacts_path.write_text(
+        json.dumps(contacts, indent=2, sort_keys=True) + "\n",
         encoding="utf-8")
     return len(accounts)
 

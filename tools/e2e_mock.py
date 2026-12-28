@@ -67,14 +67,25 @@ def main() -> int:
             decisions_path=paths["decisions_path"])
         review_server, review_thread, review_url = _serve(review_app)
         page = requests.get(review_url + "/", timeout=10)
-        assert page.status_code == 200 and "update_fields" in page.text
+        assert page.status_code == 200 and "CRM Review System" in page.text
+        classic = requests.get(review_url + "/classic", timeout=10)
+        assert classic.status_code == 200 and "needs_fix" in classic.text
 
-        by_kind: dict[str, list[dict]] = {}
-        for p in props:
-            by_kind.setdefault(p["kind"], []).append(p)
+        def by_problem(tag):
+            return [p for p in props if p["problem"] == tag]
 
-        approve = [by_kind["update_fields"][0], by_kind["create"][0]]
-        reject = by_kind["inactivate"][0]
+        def update_set(p):
+            merged = {}
+            for a in p["actions"]:
+                if a["op"] == "update":
+                    merged.update(a["set"])
+            return merged
+
+        approve = [[p for p in by_problem("needs_fix")
+                    if not any(a["op"] == "create" for a in p["actions"])
+                    and "parent_id" not in update_set(p)][0],
+                   by_problem("missing_in_crm")[0]]
+        reject = by_problem("not_on_website")[0]
         for p in approve:
             r = requests.post(
                 f"{review_url}/decide/{p['id']}/approved", timeout=10)
@@ -85,14 +96,15 @@ def main() -> int:
 
         # Verify: approved changes landed, rejected one did not.
         fix = approve[0]
-        after = client.get_account(fix["account_id"])
-        for field, (_old, new) in fix["changes"].items():
+        after = client.get_account(fix["match"]["account_id"])
+        for field, (_old, new) in update_set(fix).items():
             assert after[field] == new, (field, after[field], new)
+        create_fields = next(a["fields"] for a in approve[1]["actions"]
+                             if a["op"] == "create")
         created = client.list_accounts(
-            q=approve[1]["create_fields"]["name"],
-            zip=approve[1]["create_fields"]["zip"])
+            q=create_fields["name"], zip=create_fields["zip"])
         assert len(created) == 1
-        rejected_acct = client.get_account(reject["account_id"])
+        rejected_acct = client.get_account(reject["match"]["account_id"])
         assert rejected_acct["status"] == "Active"
         loaded = decisions_mod.load_decisions(paths["decisions_path"])
         assert loaded[fix["id"]]["applied"] is True

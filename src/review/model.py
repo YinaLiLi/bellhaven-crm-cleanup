@@ -1,0 +1,252 @@
+"""Build the review app's store model from pipeline outputs.
+
+One entry per store (website community or CRM-only account), with
+the CRM card in the CRM's own layout, its contacts, and its review
+items (proposals, plus a confirm item for a clean match). The review
+app renders this model; the shape mirrors the demo page exactly.
+"""
+
+from __future__ import annotations
+
+
+def build_stores(proposals, classified, raw_accounts, raw_locations,
+                 contacts, bell_parent_id):
+    """Return the sorted list of store dicts for the review UI."""
+    # Snapshot records arrive in the API's wire shape (account_id,
+    # billing_*) from a raw pull, or in the client's plain shape
+    # (id, street, ...) after a refresh through CRMClient. Accept
+    # both: the account key and address fields are read tolerantly.
+    def _key(a):
+        return a.get("account_id") or a.get("id")
+
+    raw_by_id = {_key(a): a for a in raw_accounts}
+    name_by_id = {_key(a): a.get("name", "") for a in raw_accounts}
+    contacts_by_acct: dict = {}
+    for _c in contacts or []:
+        contacts_by_acct.setdefault(_c["account_id"], []).append(_c)
+    loc_by_slug = {l["slug"]: l for l in raw_locations}
+    BELL_PARENT = bell_parent_id
+    props = proposals
+
+    def money(v):
+        return "$" + format(int(v or 0), ",")
+
+
+    def crm_card(raw, loc_raw):
+        """The 12 CRM fields, display-ready."""
+        if raw:
+            return {
+                "id": _key(raw),
+                "parent": raw.get("parent_name") or name_by_id.get(raw.get("parent_id"), ""),
+                "status": raw.get("status", ""),
+                "care": raw.get("care_type", ""),
+                "phone": raw.get("phone", ""),
+                "street": raw.get("billing_street") or raw.get("street", ""),
+                "cityline": f"{raw.get('billing_city') or raw.get('city', '')}, {raw.get('billing_state') or raw.get('state', '')} {raw.get('billing_zip') or raw.get('zip', '')}",
+                "revenue": money(raw.get("lifetime_revenue")),
+                "ar": money(raw.get("outstanding_ar")),
+                "chow": raw.get("chow_current_account") or "",
+                "dupof": raw.get("duplicate_of_account") or "",
+                "note": raw.get("note") or "",
+                "updated": raw.get("updated_at", ""),
+            }
+        # Website-only store, mapped into the CRM card format.
+        addr = (loc_raw.get("address") or "").split("\n")
+        cityline = addr[1] if len(addr) > 1 else ""
+        return {
+            "id": "",
+            "parent": name_by_id.get(BELL_PARENT, ""),
+            "status": "Active",
+            "care": ", ".join(loc_raw.get("care_offerings") or []),
+            "phone": loc_raw.get("phone", ""),
+            "street": addr[0] if addr else "",
+            "cityline": cityline,
+            "revenue": "", "ar": "", "chow": "", "dupof": "",
+            "note": "", "updated": "",
+        }
+
+
+    stores = {}
+
+
+    def get_store(key, tag, display_name, loc, acct, raw, loc_raw):
+        if key not in stores:
+            stores[key] = {
+                "key": key, "tag": tag, "display_name": display_name,
+                "city": (loc or acct or {}).get("city", ""),
+                "state": (loc or acct or {}).get("state", ""),
+                "source_url": (loc_raw or {}).get("source_url"),
+                "card": crm_card(raw, loc_raw),
+                "contacts": contacts_by_acct.get(_key(raw), []) if raw else [],
+                "items": [],
+                "search": " ".join([
+                    display_name, (loc or {}).get("name", ""),
+                    (acct or {}).get("name", ""),
+                    (loc or acct or {}).get("city", ""),
+                    (loc or acct or {}).get("state", ""),
+                    (loc or acct or {}).get("street", ""),
+                    (loc or acct or {}).get("zip", ""),
+                ]).lower(),
+            }
+        return stores[key]
+
+
+
+    def changes_of(p, loc):
+        """Card-cell key -> new display value, for the red boxes."""
+        out = {}
+        create_name = next((a["fields"].get("name") for a in p["actions"]
+                            if a["op"] == "create"), None)
+        for a in p["actions"]:
+            if a["op"] != "update":
+                continue
+            cityline_done = False
+            for f, (_old, new) in a["set"].items():
+                if f == "name":
+                    out["title"] = new
+                elif f == "parent_id":
+                    out["parent"] = name_by_id.get(new, new)
+                elif f == "street":
+                    out["street"] = new
+                elif f in ("city", "state", "zip") and not cityline_done:
+                    out["cityline"] = f"{loc['city']}, {loc['state']} {loc['zip']}"
+                    cityline_done = True
+                elif f == "status":
+                    out["status"] = new
+                elif f == "care_type":
+                    out["care"] = new
+                elif f == "phone":
+                    out["phone"] = new
+                elif f == "duplicate_of_account":
+                    out["dupof"] = f"{name_by_id.get(new, new)} ({new})"
+                elif f == "note":
+                    out["note"] = new
+                elif f == "chow_current_account":
+                    out["chow"] = create_name or new
+        return out
+
+
+    for p in props:
+        m = p["match"]
+        loc, acct = m.get("location"), m.get("account")
+        prob = p["problem"]
+        if all(a["op"] in ("create_contact", "update_contact")
+               for a in p["actions"]):
+            raw = raw_by_id[m["account_id"]]
+            loc_raw = loc_by_slug.get(loc["slug"]) if loc else None
+            st = get_store("acct-" + m["account_id"], "issues", acct["name"],
+                           loc, acct, raw, loc_raw)
+            create = next((a for a in p["actions"]
+                           if a["op"] == "create_contact"), None)
+            retire = next((a for a in p["actions"]
+                           if a["op"] == "update_contact"), None)
+            if retire:
+                old_name = (m.get("contact") or {}).get("name", "")
+                st["items"].append({
+                    "id": p["id"], "title": "Replace Administrator contact",
+                    "changes": {}, "contact": True,
+                    "contact_new": create["fields"]["name"],
+                    "contact_old": old_name,
+                    "notes": ""})
+            else:
+                st["items"].append({
+                    "id": p["id"], "title": "Add Administrator contact",
+                    "changes": {}, "contact": True,
+                    "contact_new": create["fields"]["name"],
+                    "notes": ""})
+            continue
+        if prob == "needs_fix":
+            raw = raw_by_id[m["account_id"]]
+            loc_raw = loc_by_slug.get(loc["slug"]) if loc else None
+            st = get_store("acct-" + m["account_id"], "issues", acct["name"],
+                           loc, acct, raw, loc_raw)
+            is_chow = any(a["op"] == "create" for a in p["actions"])
+            changes = changes_of(p, loc)
+            _LBL = {"name": "name", "street": "street", "city": "city",
+                    "state": "state", "zip": "ZIP", "parent_id": "parent",
+                    "care_type": "care type", "phone": "phone", "status": "status"}
+            _fields = []
+            for a in p["actions"]:
+                if a["op"] == "update":
+                    for f in a["set"]:
+                        if _LBL.get(f) and _LBL[f] not in _fields:
+                            _fields.append(_LBL[f])
+            title = "Fix " + ", ".join(_fields)
+            item = {"id": p["id"], "title": title, "changes": changes,
+                    "notes": " ".join(p.get("rule_notes") or [])}
+            if is_chow:
+                item["title"] = "Fix parent (CHOW)"
+                cf = next(a["fields"] for a in p["actions"]
+                          if a["op"] == "create")
+                item["changes"] = {"chow": cf.get("name", "")}
+                cc = next((a for a in p["actions"]
+                           if a["op"] == "create_contact"), None)
+                item["chow_card"] = {
+                    "contact": cc["fields"]["name"] if cc else "",
+                    "name": cf.get("name", ""),
+                    "parent": name_by_id.get(cf.get("parent_id"),
+                                             cf.get("parent_id") or ""),
+                    "care": cf.get("care_type", ""),
+                    "phone": cf.get("phone", ""),
+                    "street": cf.get("street", ""),
+                    "cityline": f"{cf.get('city', '')}, {cf.get('state', '')} "
+                                f"{cf.get('zip', '')}"}
+            st["items"].append(item)
+        elif prob == "missing_in_crm":
+            loc_raw = loc_by_slug[loc["slug"]]
+            st = get_store("loc-" + loc["slug"], "new", loc["name"],
+                           loc, None, None, loc_raw)
+            st["items"].append({"id": p["id"],
+                                "title": "Create this account in the CRM",
+                                "changes": {}, "notes": ""})
+        elif prob == "not_on_website":
+            raw = raw_by_id[m["account_id"]]
+            st = get_store("acct-" + m["account_id"], "inactive", acct["name"],
+                           None, acct, raw, None)
+            st["items"].append({"id": p["id"],
+                                "title": "Not on the website - set status to Inactive",
+                                "changes": {}, "notes": ""})
+        elif prob == "duplicate":
+            raw = raw_by_id[m["account_id"]]
+            st = get_store("dup-" + m["account_id"], "duplicate", acct["name"],
+                           None, acct, raw, None)
+            surv = name_by_id.get(m.get("survivor_id"), m.get("survivor_id"))
+            st["survivor_id"] = m.get("survivor_id")
+            st["items"].append({"id": p["id"],
+                                "title": f"Duplicate of {surv} ({m.get('survivor_id')}) - mark as duplicate and set Inactive",
+                                "changes": changes_of(p, None),
+                                "notes": ""})
+
+    for c in classified:
+        if c["class"] != "matched_clean":
+            continue
+        loc, acct = c["location"], c["account"]
+        raw = raw_by_id[acct["id"]]
+        loc_raw = loc_by_slug.get(loc["slug"])
+        st = get_store("acct-" + acct["id"], "match", acct["name"],
+                       loc, acct, raw, loc_raw)
+        st["items"].append({"id": "match-" + acct["id"],
+                            "title": "Confirm this match", "changes": {},
+                            "notes": "All five fields agree with the website."})
+
+    for _st in stores.values():
+        if _st["tag"] == "match" and any(
+                not i["id"].startswith("match-") for i in _st["items"]):
+            _st["tag"] = "issues"
+
+    # an issues store is not a clean match: no separate confirm item -
+    # approving its fixes is the confirmation
+    for _st in stores.values():
+        _surv = stores.get("acct-" + str(_st.get("survivor_id")))
+        if _st["tag"] == "duplicate" and _surv and _surv.get("source_url"):
+            _st["source_url"] = _surv["source_url"]
+
+    for _st in stores.values():
+        if _st["tag"] == "issues":
+            _st["items"] = [i for i in _st["items"]
+                            if not i["id"].startswith("match-")]
+
+    return sorted(stores.values(),
+                    key=lambda s: ({"issues": 0, "new": 1, "inactive": 2,
+                                    "duplicate": 3, "match": 4}[s["tag"]],
+                                   s["display_name"]))

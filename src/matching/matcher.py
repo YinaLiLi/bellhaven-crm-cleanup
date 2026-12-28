@@ -41,7 +41,8 @@ taken best-first, each location gets one account and each account
 serves one location. There is deliberately NO clustering /
 transitive closure (it chains unrelated records together and cannot
 be explained in one sentence). The one grouping is duplicate
-detection INSIDE the CRM - accounts sharing a street + ZIP - which
+detection INSIDE the CRM - accounts sharing a street, a ZIP and a
+parent - which
 outputs duplicate-marking proposals, never merges.
 
 A location name does not always start with "Bellhaven" (e.g.
@@ -176,8 +177,8 @@ def _field_changes(loc: dict, acct: dict, cmp: dict) -> dict:
     """
     changes = {}
     for f in _FIELDS:
-        if cmp[f] != "match" and loc[f] != acct["raw"].get(f):
-            changes[f] = [acct["raw"].get(f), loc[f]]
+        if cmp[f] != "match" and loc[f] != acct.get(f):
+            changes[f] = [acct.get(f), loc[f]]
     return changes
 
 
@@ -209,12 +210,18 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         assigned_loc[slug] = (by_id[acct_id], cmp)
         assigned_acct.add(acct_id)
 
-    # 3. Duplicate groups inside the CRM: same street + ZIP.
+    # 3. Duplicate groups inside the CRM: same street + ZIP + parent.
+    #    The parent is part of the key on purpose: two accounts that
+    #    agree on everything EXCEPT the parent are not duplicates -
+    #    they are the residue of a parent move (a facility that was
+    #    re-parented, or a CHOW pair whose old account must be
+    #    preserved), and marking one as a duplicate would be wrong.
     groups: dict[tuple, list[dict]] = {}
     for acct in accounts:
         if acct["id"] == parent_id or not acct.get("parent_id"):
             continue
-        key = (street_key(acct["street"]), acct["zip"])
+        key = (street_key(acct["street"]), acct["zip"],
+               acct.get("parent_id"))
         if key[0] and key[1]:
             groups.setdefault(key, []).append(acct)
     loser_of: dict[str, dict] = {}   # loser id -> survivor account
@@ -247,7 +254,7 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         }
         if acct["parent_id"] != parent_id:
             entry["parent_plan"] = rules.plan_reparent(
-                acct, parent_id)
+                acct, parent_id, loc)
         entry["class"] = "matched_fix" if (
             entry["field_changes"] or entry["parent_plan"]) \
             else "matched_clean"

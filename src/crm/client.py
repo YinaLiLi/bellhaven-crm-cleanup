@@ -7,6 +7,10 @@ API surface (from the API's own OpenAPI spec at /api/openapi.json):
     POST  /api/v1/accounts            create account (201)
     GET   /api/v1/accounts/{id}       get one account
     PATCH /api/v1/accounts/{id}       update account
+    GET   /api/v1/contacts            list contacts
+    POST  /api/v1/contacts            create contact
+    GET   /api/v1/contacts/{id}       get one contact
+    PATCH /api/v1/contacts/{id}       update contact
     GET   /api/v1/me                  whose token is this
 
 Authentication is the personal API token issued on the assessment's
@@ -32,6 +36,37 @@ from ..scraper import config
 
 API_BASE = config.BASE_URL + "/api/v1"
 _PAGE_SIZE = 100
+
+# The live API uses Salesforce-style field names (verified against
+# /api/v1/me + a live account read, 2026-12-27): the id arrives as
+# account_id and the address as billing_street / billing_city /
+# billing_state / billing_zip. The rest of the project speaks the
+# plain names, so this client translates at the boundary: reads gain
+# the plain names as aliases, writes are sent under the wire names.
+_WIRE_TO_PLAIN = {
+    "account_id": "id",
+    "billing_street": "street",
+    "billing_city": "city",
+    "billing_state": "state",
+    "billing_zip": "zip",
+}
+_PLAIN_TO_WIRE = {v: k for k, v in _WIRE_TO_PLAIN.items() if k != "account_id"}
+
+
+def _plain(account):
+    """Add plain-name aliases to an account dict from the API."""
+    if not isinstance(account, dict):
+        return account
+    out = dict(account)
+    for wire, plain in _WIRE_TO_PLAIN.items():
+        if plain not in out and wire in out:
+            out[plain] = out[wire]
+    return out
+
+
+def _wire(fields: dict) -> dict:
+    """Translate plain field names to the API's wire names for a write."""
+    return {_PLAIN_TO_WIRE.get(k, k): v for k, v in fields.items()}
 
 
 class CRMError(RuntimeError):
@@ -100,7 +135,7 @@ class CRMClient:
                                          "accounts")
                      if isinstance(payload.get(k), list)), [])
                 total = payload.get("total")
-            accounts.extend(batch)
+            accounts.extend(_plain(a) for a in batch)
             if len(batch) < _PAGE_SIZE:
                 break
             if total is not None and len(accounts) >= total:
@@ -109,11 +144,55 @@ class CRMClient:
         return accounts
 
     def get_account(self, account_id: str) -> dict:
-        return self._request("GET", f"/accounts/{account_id}").json()
+        return _plain(self._request("GET", f"/accounts/{account_id}").json())
 
     def create_account(self, fields: dict) -> dict:
-        return self._request("POST", "/accounts", json=fields).json()
+        return _plain(self._request(
+            "POST", "/accounts", json=_wire(fields)).json())
 
     def update_account(self, account_id: str, fields: dict) -> dict:
+        return _plain(self._request(
+            "PATCH", f"/accounts/{account_id}", json=_wire(fields)).json())
+
+    # -- contacts ------------------------------------------------------
+
+    def list_contacts(self, **filters) -> list[dict]:
+        """All contacts matching the filters, following pagination.
+
+        Contact fields arrive under their plain names already
+        (contact_id, account_id, name, title, email, phone,
+        is_active), so no translation is needed.
+        """
+        params = {k: v for k, v in filters.items() if v not in (None, "")}
+        contacts: list[dict] = []
+        page = 1
+        while True:
+            payload = self._request(
+                "GET", "/contacts",
+                params={**params, "page": page,
+                        "page_size": _PAGE_SIZE}).json()
+            if isinstance(payload, list):
+                batch, total = payload, None
+            else:
+                batch = next(
+                    (payload[k] for k in ("items", "results", "data",
+                                         "contacts")
+                     if isinstance(payload.get(k), list)), [])
+                total = payload.get("total")
+            contacts.extend(batch)
+            if len(batch) < _PAGE_SIZE:
+                break
+            if total is not None and len(contacts) >= total:
+                break
+            page += 1
+        return contacts
+
+    def get_contact(self, contact_id: str) -> dict:
+        return self._request("GET", f"/contacts/{contact_id}").json()
+
+    def create_contact(self, fields: dict) -> dict:
+        return self._request("POST", "/contacts", json=fields).json()
+
+    def update_contact(self, contact_id: str, fields: dict) -> dict:
         return self._request(
-            "PATCH", f"/accounts/{account_id}", json=fields).json()
+            "PATCH", f"/contacts/{contact_id}", json=fields).json()

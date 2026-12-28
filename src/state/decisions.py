@@ -89,3 +89,14 @@ def is_decided(proposal_id: str, decisions: dict) -> bool:
 def filter_undecided(proposals: list[dict], decisions: dict) -> list[dict]:
     """Drop every proposal whose id already has a decision."""
     return [p for p in proposals if p["id"] not in decisions]
+
+
+def clear_decisions(path: Path | None = None) -> None:
+    """Reset-only: empty the log so every proposal is open again.
+
+    The log is append-only in normal operation; clearing is the
+    deliberate counterpart of resetting the CRM itself to its
+    original state (tools/reset_crm.py), after which the old
+    decisions no longer describe the data.
+    """
+    _path(path).write_text("[]\n", encoding="utf-8")

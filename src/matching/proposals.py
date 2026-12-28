@@ -1,29 +1,57 @@
 """Turn classifications into reviewable change proposals.
 
-A proposal is the unit the human reviewer approves or rejects. It
-carries everything the reviewer needs to decide without opening
-another tool:
+A proposal is the unit the human reviewer approves or rejects. It is
+built from three separate parts, because they answer three different
+questions:
 
-    id            deterministic hash of (website key, CRM account id,
-                  kind, proposed value) - deliberately NOT of the
-                  run or snapshot, so the same proposal always gets
-                  the same id and a re-run recognises it as already
-                  decided
-    kind          create / update_fields / reparent / chow /
-                  mark_duplicate / inactivate
-    location      the website record (with source_url as evidence)
-    account       the CRM account as it currently stands (or None)
-    changes       field-by-field {field: [old, new]}
-    create_fields for create / chow proposals, the new account's fields
-    evidence      structured dict: the website values, the CRM
-                  values, the per-field comparison outcomes, and the
-                  revenue / AR figures when a rule fired
-    rule_notes    which brief rule shaped the change (CHOW, duplicate)
+    match     WHAT was paired: the website location, the CRM account
+              it was paired with, and the per-field comparison - the
+              evidence the pairing rests on.
+    problem   WHAT is wrong: exactly one of the four problems, taken
+              from the brief's own classification (the fifth
+              possibility it names, a confident match, has no problem
+              and produces no proposal):
+                  needs_fix       a matched account that needs a fix
+                                  - stale fields or a wrong parent;
+                                  WHICH fix is not stated here, it is
+                                  exactly what the actions say. A
+                                  facility needing BOTH gets two
+                                  proposals, so the reviewer can
+                                  approve one and reject the other
+                  missing_in_crm  a website location with no CRM
+                                  account yet
+                  not_on_website  a Bellhaven-parent account that no
+                                  longer appears on the website
+                  duplicate       a second account for a facility that
+                                  already has one, under the SAME
+                                  parent (same address under a
+                                  different parent is a parent move,
+                                  not a duplicate)
+    actions   WHAT to do about it: an ordered list of the only two
+              operations the CRM supports -
+                  {"op": "create", "fields": {...}}
+                  {"op": "update", "account_id": ..., "set":
+                      {field: [old, new], ...}}
+              There is no delete: inactivating and duplicate-marking
+              are updates of the status / duplicate_of_account fields.
+              Order matters: a CHOW proposal is create-then-update,
+              because the update writes the new account's id into the
+              old account's chow_current_account - written in the
+              proposal as the placeholder "$created" and resolved by
+              the review app at apply time.
 
-Queue order is risk first, then uncertainty: ownership changes
-(re-parent / CHOW) before creates and inactivations, those before
-duplicate markings, field fixes last; within a risk band, matches
-the matcher was less sure about come first.
+Plus two bookkeeping fields:
+
+    id          deterministic hash of (website key, CRM account id,
+                problem, actions) - deliberately NOT of the run or
+                snapshot, so the same proposal always gets the same
+                id and a re-run recognises it as already decided
+    rule_notes  which brief rule shaped the change (CHOW, duplicate)
+
+Queue order is risk first, then uncertainty: parent problems before
+creates and inactivations, those before duplicates, field fixes
+last; within a risk band, matches the matcher was less sure about
+come first.
 
 Proposals are written to data/proposals.json by the pipeline and
 read by the review app. Nothing in this module writes to the CRM.
@@ -36,65 +64,159 @@ import json
 
 from . import rules
 
-_RISK = {"chow": 0, "reparent": 0, "create": 1, "inactivate": 1,
-         "mark_duplicate": 2, "update_fields": 3}
+_RISK = {"needs_fix": 0, "missing_in_crm": 1, "not_on_website": 1,
+         "duplicate": 2}
+
+CREATED_REF = "$created"
 
 
 def proposal_id(website_key: str | None, crm_id: str | None,
-                kind: str, proposed_value) -> str:
-    """Deterministic id for one proposed change.
+                problem: str, actions: list[dict]) -> str:
+    """Deterministic id for one proposal.
 
-    Hashes the proposal's content - what should change, on which
-    account, to what value - so the same change proposed by any run
-    gets the same id, and a changed proposal gets a new one.
+    Hashes the proposal's content - what problem, on which pairing,
+    solved by which actions - so the same proposal from any run gets
+    the same id, and a changed proposal gets a new one.
     """
-    payload = json.dumps([website_key, crm_id, kind, proposed_value],
+    payload = json.dumps([website_key, crm_id, problem, actions],
                          sort_keys=True, default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
-def _evidence(entry: dict) -> dict:
+def _match(entry: dict) -> dict:
     loc, acct = entry.get("location"), entry.get("account")
-    ev = {"comparison": entry.get("comparison")}
-    if loc:
-        ev["website"] = {
-            "name": loc["name"], "street": loc["street"],
-            "city": loc["city"], "state": loc["state"],
-            "zip": loc["zip"], "source_url": loc["source_url"],
-        }
+    match = {
+        "location": loc,
+        "account_id": acct["id"] if acct else None,
+        "account": None,
+        "comparison": entry.get("comparison"),
+        "band": entry.get("band"),
+        "survivor_id": (entry["survivor"]["id"]
+                        if entry.get("survivor") else None),
+    }
     if acct:
-        ev["crm"] = {
-            "id": acct["id"], "name": acct["raw"].get("name"),
-            "street": acct["raw"].get("street"),
-            "city": acct["raw"].get("city"),
-            "state": acct["raw"].get("state"),
-            "zip": acct["raw"].get("zip"),
+        match["account"] = {
+            "id": acct["id"], "name": acct["name"],
+            "street": acct["street"], "city": acct["city"],
+            "state": acct["state"], "zip": acct["zip"],
             "parent_id": acct["parent_id"], "status": acct["status"],
             "lifetime_revenue": acct["lifetime_revenue"],
             "outstanding_ar": acct["outstanding_ar"],
         }
-    return ev
+    return match
 
 
-def _base(entry: dict, kind: str) -> dict:
+def _update(account_id: str, changes: dict) -> dict:
+    return {"op": "update", "account_id": account_id, "set": changes}
+
+
+def _create(fields: dict) -> dict:
+    return {"op": "create", "fields": fields}
+
+
+def _subrisk(p: dict) -> int:
+    """Within needs_fix: parent changes, field fixes, contact fixes."""
+    if p["problem"] != "needs_fix":
+        return 0
+    for a in p["actions"]:
+        if a["op"] in ("create_contact", "update_contact"):
+            return 2
+        if a["op"] == "create" or "parent_id" in a.get("set", {}):
+            return 0
+    return 1
+
+
+def _contact_proposals(entry: dict, contacts_by_account: dict) -> list[dict]:
+    """Proposals reconciling one matched store's Administrator contact.
+
+    The website names one administrator per community. The CRM side
+    of that fact is the account's active contact whose title is
+    "Administrator" - other titles (Director of Nursing, Billing
+    Coordinator, ...) are different roles and are not compared.
+    Three outcomes:
+
+    - an Administrator contact carries the website's name: no
+      proposal, the two sources agree;
+    - an Administrator contact exists under a different name, and
+      the website's name appears under no title on the account: the
+      CRM contact is a different PERSON, not a misspelling - a
+      contact record is never renamed. One needs_fix proposal
+      inactivates the old contact and creates a new one for the
+      website's administrator;
+    - no Administrator contact at all: one needs_fix proposal
+      creating it, with the name from the website (the website
+      publishes no email or direct phone for the person, so those
+      stay empty rather than being filled with the facility's).
+    """
     loc, acct = entry.get("location"), entry.get("account")
-    return {
-        "kind": kind,
-        "location_slug": loc["slug"] if loc else None,
-        "location": loc,
-        "account_id": acct["id"] if acct else None,
-        "account": acct["raw"] if acct else None,
-        "band": entry.get("band"),
-        "evidence": _evidence(entry),
-        "rule_notes": [],
-        "changes": {},
-        "create_fields": None,
-    }
+    admin = (loc.get("administrator") or "").strip()
+    if not admin:
+        return []
+    contacts = [c for c in contacts_by_account.get(acct["id"], [])
+                if c.get("is_active", True)]
+    admins = [c for c in contacts
+              if (c.get("title") or "").strip().lower() == "administrator"]
+    if any((c.get("name") or "").strip().lower() == admin.lower()
+           for c in contacts):
+        return []
+    match = _match(entry)
+    create_new = {"op": "create_contact", "fields": {
+        "account_id": acct["id"], "name": admin,
+        "title": "Administrator", "email": "", "phone": "",
+        "is_active": True}}
+    if admins:
+        contact = sorted(admins, key=lambda c: str(c.get("contact_id")))[0]
+        match["contact"] = {
+            "id": contact.get("contact_id"), "name": contact.get("name"),
+            "title": contact.get("title")}
+        actions = [
+            {"op": "update_contact",
+             "contact_id": contact.get("contact_id"),
+             "set": {"is_active": [True, False]}},
+            create_new]
+        notes = ["The website names a different administrator than "
+                 "the CRM contact with the Administrator title, and "
+                 "the website name appears under no title on this "
+                 "account: a different person, not a misspelling. "
+                 "The old contact is inactivated (never renamed) "
+                 "and a new contact is created."]
+    else:
+        match["contact"] = None
+        actions = [create_new]
+        notes = ["The website names an administrator for this "
+                 "community; the CRM account has no contact with "
+                 "the Administrator title."]
+    p = {"problem": "needs_fix", "match": match, "actions": actions,
+         "rule_notes": notes}
+    p["id"] = proposal_id(loc["slug"], acct["id"], "needs_fix", actions)
+    return [p]
 
 
-def build_proposals(classified: list[dict]) -> list[dict]:
-    """Build the ordered proposal list from matcher classifications."""
+def build_proposals(classified: list[dict],
+                    contacts: list[dict] | None = None) -> list[dict]:
+    """Build the ordered proposal list from matcher classifications.
+
+    When the CRM contacts snapshot is supplied, matched stores also
+    get their Administrator contact reconciled (see
+    _contact_proposals); without it, account proposals only.
+    """
     proposals: list[dict] = []
+    contacts_by_account: dict[str, list[dict]] = {}
+    for c in contacts or []:
+        contacts_by_account.setdefault(c.get("account_id"), []).append(c)
+
+    def emit(entry, problem, actions, notes):
+        loc, acct = entry.get("location"), entry.get("account")
+        p = {
+            "problem": problem,
+            "match": _match(entry),
+            "actions": actions,
+            "rule_notes": notes,
+        }
+        p["id"] = proposal_id(
+            loc["slug"] if loc else None,
+            acct["id"] if acct else None, problem, actions)
+        proposals.append(p)
 
     for entry in classified:
         cls = entry["class"]
@@ -105,79 +227,141 @@ def build_proposals(classified: list[dict]) -> list[dict]:
             continue
 
         if cls == "matched_fix":
-            if entry["field_changes"]:
-                p = _base(entry, "update_fields")
-                p["changes"] = entry["field_changes"]
-                p["id"] = proposal_id(
-                    loc["slug"], acct["id"], "update_fields",
-                    entry["field_changes"])
-                proposals.append(p)
+            # Field fixes and parent fixes are separate proposals:
+            # the reviewer decides each on its own. Exception: a
+            # CHOW account is preserved exactly as-is for billing,
+            # so its field corrections are NOT proposed against the
+            # old record - the replacement account is created with
+            # the website's current values instead.
+            plan0 = entry["parent_plan"]
+            if entry["field_changes"] and not (
+                    plan0 and plan0["action"] == "chow"):
+                emit(entry, "needs_fix",
+                     [_update(acct["id"], entry["field_changes"])], [])
             plan = entry["parent_plan"]
             if plan and plan["action"] == "patch_parent":
-                p = _base(entry, "reparent")
-                p["changes"] = {
-                    "parent_id": [acct["parent_id"], parent_id]}
-                p["rule_notes"] = [plan["reason"]]
-                p["id"] = proposal_id(
-                    loc["slug"], acct["id"], "reparent", parent_id)
-                proposals.append(p)
+                emit(entry, "needs_fix",
+                     [_update(acct["id"], {
+                         "parent_id": [acct["parent_id"], parent_id]})],
+                     [plan["reason"]])
             elif plan and plan["action"] == "chow":
-                p = _base(entry, "chow")
-                p["changes"] = {
-                    "parent_id": [acct["parent_id"], parent_id]}
-                p["create_fields"] = plan["create"]
-                p["rule_notes"] = [plan["reason"]]
-                p["id"] = proposal_id(
-                    loc["slug"], acct["id"], "chow", plan["create"])
-                proposals.append(p)
+                emit(entry, "needs_fix",
+                     [_create(plan["create"]),
+                      _update(acct["id"], {
+                          "chow_current_account": [
+                              acct.get("chow_current_account"),
+                              CREATED_REF]})],
+                     [plan["reason"]])
 
         elif cls == "location_only":
-            p = _base(entry, "create")
-            p["create_fields"] = {
-                "name": loc["name"], "street": loc["street"],
-                "city": loc["city"], "state": loc["state"],
-                "zip": loc["zip"], "parent_id": parent_id,
-                "status": "Active",
-                "note": ("Created by CRM cleanup: this community is "
-                         "listed on the Bellhaven website "
-                         f"({loc['source_url']}) but had no CRM "
-                         "account."),
-                "lifetime_revenue": 0, "outstanding_ar": 0,
-                "duplicate_of_account": None,
-                "chow_current_account": None,
-            }
-            p["id"] = proposal_id(
-                loc["slug"], None, "create", p["create_fields"])
-            proposals.append(p)
+            emit(entry, "missing_in_crm",
+                 [_create({
+                     "name": loc["name"], "street": loc["street"],
+                     "city": loc["city"], "state": loc["state"],
+                     "zip": loc["zip"], "parent_id": parent_id,
+                     "phone": loc.get("phone") or "",
+                     "care_type": (loc.get("care_offerings") or [""])[0],
+                     "status": "Active",
+                     "note": ("Created by CRM cleanup: this community "
+                              "is listed on the Bellhaven website "
+                              f"({loc['source_url']}) but had no CRM "
+                              "account."),
+                     "lifetime_revenue": 0, "outstanding_ar": 0,
+                     "duplicate_of_account": None,
+                     "chow_current_account": None,
+                 })], [])
 
         elif cls == "crm_only":
-            p = _base(entry, "inactivate")
             note = ("Inactivated by CRM cleanup: this account is "
                     "under the Bellhaven parent but the facility is "
                     "not listed on the Bellhaven website.")
-            p["changes"] = {
-                "status": [acct["status"], "Inactive"],
-                "note": [acct["raw"].get("note"), note],
-            }
-            p["id"] = proposal_id(
-                None, acct["id"], "inactivate", "Inactive")
-            proposals.append(p)
+            emit(entry, "not_on_website",
+                 [_update(acct["id"], {
+                     "status": [acct["status"], "Inactive"],
+                     "note": [acct["raw"].get("note"), note],
+                 })], [])
 
         elif cls == "duplicate":
             survivor = entry["survivor"]
-            plan = rules.plan_duplicate(survivor["raw"], acct["raw"])
-            p = _base(entry, "mark_duplicate")
-            p["changes"] = {
-                field: [acct["raw"].get(field), value]
-                for field, value in plan["patch"].items()}
-            p["survivor_id"] = survivor["id"]
-            p["rule_notes"] = [plan["reason"]]
-            p["id"] = proposal_id(
-                None, acct["id"], "mark_duplicate", survivor["id"])
+            plan = rules.plan_duplicate(
+                {"id": survivor["id"], "name": survivor["name"]},
+                {"id": acct["id"], "name": acct["name"]})
+            emit(entry, "duplicate",
+                 [_update(acct["id"], {
+                     field: [acct["raw"].get(field), value]
+                     for field, value in plan["patch"].items()})],
+                 [plan["reason"]])
+
+    if contacts is not None:
+        for entry in classified:
+            if entry["class"] not in ("matched_clean", "matched_fix"):
+                continue
+            plan = entry.get("parent_plan")
+            if plan and plan["action"] == "chow":
+                # The old account is preserved exactly as-is, so its
+                # contacts are never touched. The NEW account starts
+                # with no contacts: the website's administrator is
+                # created on it, as an extra action of the CHOW
+                # proposal itself (account_id "$created", resolved
+                # when the proposal is applied).
+                admin = (entry["location"].get("administrator")
+                         or "").strip()
+                if admin:
+                    for p in proposals:
+                        if p["match"].get("account_id") == \
+                                entry["account"]["id"] and any(
+                                a["op"] == "create"
+                                for a in p["actions"]):
+                            p["actions"].append({
+                                "op": "create_contact", "fields": {
+                                    "account_id": "$created",
+                                    "name": admin,
+                                    "title": "Administrator",
+                                    "email": "", "phone": "",
+                                    "is_active": True}})
+                            p["rule_notes"] = list(
+                                p.get("rule_notes") or []) + [
+                                "The website's administrator is "
+                                "created as a contact on the NEW "
+                                "account; the old account's contacts "
+                                "are left exactly as they are."]
+                            p["id"] = proposal_id(
+                                entry["location"]["slug"],
+                                entry["account"]["id"],
+                                p["problem"], p["actions"])
+                            break
+                continue
+            proposals.extend(
+                _contact_proposals(entry, contacts_by_account))
+
+    # The account's phone is the community's published contact
+    # number; the website is the source for it. A difference is its
+    # own needs_fix proposal (separate from the field fixes, so the
+    # reviewer decides it on its own), built from the raw account
+    # because the matcher itself does not compare phone.
+    for entry in classified:
+        if entry["class"] not in ("matched_clean", "matched_fix"):
+            continue
+        plan = entry.get("parent_plan")
+        if plan and plan["action"] == "chow":
+            continue  # old account stays untouched; see the CHOW create
+        loc, acct = entry["location"], entry["account"]
+        web_phone = (loc.get("phone") or "").strip()
+        crm_phone = acct["raw"].get("phone") or ""
+        if web_phone and crm_phone and web_phone != crm_phone:
+            actions = [_update(acct["id"],
+                               {"phone": [crm_phone, web_phone]})]
+            p = {"problem": "needs_fix", "match": _match(entry),
+                 "actions": actions,
+                 "rule_notes": ["The account phone differs from the "
+                                "phone the website publishes for "
+                                "this community."]}
+            p["id"] = proposal_id(loc["slug"], acct["id"],
+                                  "needs_fix", actions)
             proposals.append(p)
 
     proposals.sort(key=lambda p: (
-        _RISK[p["kind"]],
-        0 if p["band"] == "possible" else 1,
+        _RISK[p["problem"]], _subrisk(p),
+        0 if p["match"]["band"] == "possible" else 1,
         p["id"]))
     return proposals

@@ -153,3 +153,22 @@ decided items are never re-proposed).
 
 Latest runs: **34 communities, all checks passed at every step**
 (see `docs/evaluation/`).
+
+## Run the review app
+
+```bash
+pip install -r requirements.txt
+export BELLHAVEN_CRM_TOKEN=<your token from the assessment start page>
+python -m src.review.app        # http://127.0.0.1:5000
+```
+
+The list groups stores as Needs review (Match with issues / New site /
+Inactive site / Duplicate) and Match. Approving an item writes it to
+the CRM through the API immediately; rejecting writes nothing. Clean
+matches are confirmed from the same screen (a confirmation records
+the decision and writes nothing). The **Reset CRM** button in the
+top bar restores the sandbox to its original state (see
+`src/crm/reset.py`; the API has no delete, so accounts a run created
+are inactivated and unlinked, everything else is restored field for
+field), clears all decisions, and rebuilds the queue. The same reset
+is available headless: `python tools/reset_crm.py [--dry-run]`.

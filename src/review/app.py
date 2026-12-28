@@ -35,6 +35,7 @@ from pathlib import Path
 from flask import Flask, redirect, request, url_for
 
 from ..crm.client import CRMClient, CRMError
+from ..crm.reset import reset_crm
 from ..scraper import config
 from ..state import decisions as decisions_mod
 
@@ -68,46 +69,136 @@ def _check_patch_fields(current: dict, changes: dict) -> dict:
 def apply_proposal(client: CRMClient, proposal: dict) -> dict:
     """Write one approved proposal to the CRM. Returns the API result.
 
-    Raises DriftError (nothing written) or CRMError (API failure);
-    the caller records the decision only when this returns.
+    A proposal is an ordered list of actions - creates and field
+    updates, the only two operations the CRM supports - and they are
+    executed in order. An update value of "$created" resolves to the
+    id of the account an earlier create action in the same proposal
+    produced (the CHOW link). Every update is read-check-write via
+    _check_patch_fields, and a create first checks whether the
+    account already exists, so applying the same proposal twice
+    performs the writes once.
+
+    Raises DriftError or CRMError; the caller records the decision
+    only when this returns.
     """
-    kind = proposal["kind"]
+    created = None
+    patched = None
+    contact_created = None
+    contact_patched = None
+    last_current = None
+    # A create followed by an update that links the old account to
+    # "$created" is a CHOW: the old account must be drift-checked
+    # before anything is created.
+    has_chow_link = any(
+        a["op"] == "update"
+        and a["set"].get("chow_current_account", [None, None])[1]
+        == "$created"
+        for a in proposal["actions"])
 
-    if kind == "create":
-        fields = proposal["create_fields"]
-        existing = client.list_accounts(
-            q=fields["name"], zip=fields["zip"])
-        for acct in existing:
-            if acct.get("name") == fields["name"] \
-                    and acct.get("street") == fields["street"] \
-                    and acct.get("parent_id") == fields["parent_id"]:
-                return {"already_applied": True, "account": acct}
-        return {"created": client.create_account(fields)}
+    for action in proposal["actions"]:
+        if action["op"] == "create":
+            fields = action["fields"]
+            old_id = proposal["match"].get("account_id")
+            if has_chow_link and old_id:
+                # A create that replaces an existing account (CHOW):
+                # the old account must not have drifted - or already
+                # been linked - since the proposal was built.
+                current_old = client.get_account(old_id)
+                last_current = current_old
+                if current_old.get("chow_current_account"):
+                    return {"already_applied": True,
+                            "account": current_old}
+                snap = proposal["match"].get("account") or {}
+                if snap.get("parent_id") is not None \
+                        and current_old.get("parent_id") \
+                        != snap["parent_id"]:
+                    raise DriftError(
+                        f"account {old_id} drifted: its parent was "
+                        f"{snap['parent_id']!r} when proposed and is "
+                        f"now {current_old.get('parent_id')!r}. "
+                        "Nothing was written; re-run the pipeline "
+                        "for a fresh proposal.")
+            existing = client.list_accounts(
+                q=fields["name"], zip=fields["zip"])
+            found = None
+            for acct in existing:
+                if acct.get("name") == fields["name"] \
+                        and acct.get("street") == fields["street"] \
+                        and acct.get("parent_id") == fields["parent_id"]:
+                    found = acct
+                    break
+            if found is not None:
+                created = found
+                if len(proposal["actions"]) == 1:
+                    return {"already_applied": True, "account": found}
+            else:
+                created = client.create_account(fields)
 
-    account_id = proposal["account_id"]
-    current = client.get_account(account_id)
+        elif action["op"] == "update":
+            account_id = action["account_id"]
+            current = client.get_account(account_id)
+            last_current = current
+            resolved = {}
+            for field, (old, new) in action["set"].items():
+                if new == "$created":
+                    if created is None:
+                        raise DriftError(
+                            "proposal refers to $created but no "
+                            "account was created; nothing written.")
+                    new = created.get("id") or created.get("account_id")
+                resolved[field] = (old, new)
+            to_write = _check_patch_fields(current, resolved)
+            if to_write:
+                patched = client.update_account(account_id, to_write)
 
-    if kind == "chow":
-        old_parent = proposal["changes"]["parent_id"][0]
-        if current.get("chow_current_account"):
-            return {"already_applied": True, "account": current}
-        if current.get("parent_id") != old_parent:
-            raise DriftError(
-                f"account {account_id} drifted: its parent was "
-                f"{old_parent!r} when proposed and is now "
-                f"{current.get('parent_id')!r}. Nothing was written; "
-                "re-run the pipeline for a fresh proposal.")
-        created = client.create_account(proposal["create_fields"])
-        updated = client.update_account(
-            account_id, {"chow_current_account": created["id"]})
-        return {"created": created, "patched": updated}
+        elif action["op"] == "update_contact":
+            # Same read-check-write discipline as account updates.
+            current = client.get_contact(action["contact_id"])
+            to_write = _check_patch_fields(current, action["set"])
+            if to_write:
+                contact_patched = client.update_contact(
+                    action["contact_id"], to_write)
 
-    # PATCH kinds: update_fields / reparent / mark_duplicate /
-    # inactivate all reduce to "set these fields to these values".
-    to_write = _check_patch_fields(current, proposal["changes"])
-    if not to_write:
-        return {"already_applied": True, "account": current}
-    return {"updated": client.update_account(account_id, to_write)}
+        elif action["op"] == "create_contact":
+            fields = dict(action["fields"])
+            if fields.get("account_id") == "$created":
+                # A contact that belongs to the account this same
+                # proposal creates (CHOW): resolve the placeholder.
+                if created is None:
+                    raise DriftError(
+                        "proposal refers to $created but no account "
+                        "was created; nothing written.")
+                fields["account_id"] = (created.get("id")
+                                         or created.get("account_id"))
+            existing = client.list_contacts(
+                account_id=fields["account_id"])
+            found = next(
+                (c for c in existing
+                 if c.get("account_id") == fields["account_id"]
+                 and c.get("is_active", True)
+                 and (c.get("title") or "").strip().lower()
+                 == "administrator"
+                 and (c.get("name") or "").strip().lower()
+                 == fields["name"].strip().lower()),
+                None)
+            if found is not None:
+                contact_created = found
+            else:
+                contact_created = client.create_contact(fields)
+
+    result: dict = {}
+    if contact_created is not None:
+        result["contact_created"] = contact_created
+    if contact_patched is not None:
+        result["contact_updated"] = contact_patched
+    if created is not None:
+        result["created"] = created
+    if patched is not None:
+        result["updated"] = patched
+        result["patched"] = patched
+    if not result:
+        return {"already_applied": True, "account": last_current}
+    return result
 
 
 # ---------------------------------------------------------------------
@@ -119,31 +210,59 @@ def _fmt(value) -> str:
 
 
 def _render_proposal(p: dict) -> str:
-    ev = p["evidence"]
-    web = ev.get("website") or {}
-    crm = ev.get("crm") or {}
-    comp = ev.get("comparison") or {}
+    match = p["match"]
+    web = match.get("location") or {}
+    crm = match.get("account") or {}
+    comp = match.get("comparison") or {}
     comp_txt = ", ".join(f"{k}: {v}" for k, v in comp.items()
                          if k != "score") or "n/a"
-    changes_rows = "".join(
-        f"<tr><td>{html.escape(f)}</td><td>{_fmt(old)}</td>"
-        f"<td>{_fmt(new)}</td></tr>"
-        for f, (old, new) in p["changes"].items())
-    if p["create_fields"]:
-        cf = "".join(f"<tr><td>{html.escape(k)}</td><td></td>"
-                     f"<td>{_fmt(v)}</td></tr>"
-                     for k, v in p["create_fields"].items()
-                     if k not in ("note",))
-        changes_rows += cf
+    rows = []
+    for i, action in enumerate(p["actions"], start=1):
+        if action["op"] == "create_contact":
+            rows.append(f"<tr><td colspan='3'><strong>Action {i}: "
+                        "create a contact</strong></td></tr>")
+            rows += [
+                f"<tr><td>{html.escape(k)}</td><td></td>"
+                f"<td>{_fmt(v)}</td></tr>"
+                for k, v in action["fields"].items()
+                if k != "account_id"]
+        elif action["op"] == "update_contact":
+            rows.append(f"<tr><td colspan='3'><strong>Action {i}: "
+                        "update contact "
+                        f"{html.escape(str(action['contact_id']))}"
+                        "</strong></td></tr>")
+            rows += [
+                f"<tr><td>{html.escape(f)}</td><td>{_fmt(old)}</td>"
+                f"<td>{_fmt(new)}</td></tr>"
+                for f, (old, new) in action["set"].items()]
+        elif action["op"] == "create":
+            rows.append(f"<tr><td colspan='3'><strong>Action {i}: "
+                        "create a new account</strong></td></tr>")
+            rows += [
+                f"<tr><td>{html.escape(k)}</td><td></td>"
+                f"<td>{_fmt(v)}</td></tr>"
+                for k, v in action["fields"].items()
+                if k not in ("note",)]
+        else:
+            rows.append(f"<tr><td colspan='3'><strong>Action {i}: "
+                        "update account "
+                        f"{html.escape(str(action['account_id']))}"
+                        "</strong></td></tr>")
+            rows += [
+                f"<tr><td>{html.escape(f)}</td><td>{_fmt(old)}</td>"
+                f"<td>{_fmt(new)}</td></tr>"
+                for f, (old, new) in action["set"].items()]
+    changes_rows = "".join(rows)
     notes = "".join(f"<p class='rule'>{html.escape(n)}</p>"
                     for n in p["rule_notes"])
-    title = (web.get("name") or crm.get("name") or p["account_id"]
-             or "proposal")
+    title = (web.get("name") or crm.get("name")
+             or match.get("account_id") or "proposal")
+    problem_txt = p["problem"]
     return f"""
     <section class="card">
-      <h2><span class="kind">{html.escape(p['kind'])}</span>
+      <h2><span class="kind">{html.escape(problem_txt)}</span>
           {html.escape(str(title))}
-          <small>({html.escape(p['band'] or '')})</small></h2>
+          <small>({html.escape(match.get('band') or '')})</small></h2>
       <p>Website: {_fmt(web.get('name'))} - {_fmt(web.get('street'))},
          {_fmt(web.get('city'))}, {_fmt(web.get('state'))}
          {_fmt(web.get('zip'))}
@@ -190,10 +309,18 @@ form {{ display: inline; }}
 </body></html>"""
 
 
+_UI_PATH = Path(__file__).with_name("ui.html")
+
+
 def create_app(client: CRMClient | None = None,
                proposals_path: Path | None = None,
-               decisions_path: Path | None = None) -> Flask:
+               decisions_path: Path | None = None,
+               model_path: Path | None = None,
+               originals_dir: Path | None = None) -> Flask:
     proposals_path = proposals_path or config.PROPOSALS_JSON
+    model_path = model_path or proposals_path.with_name(
+        "review_model.json")
+    originals_dir = originals_dir or (config.DATA_DIR / "original")
     app = Flask(__name__)
     app.config["CRM_CLIENT"] = client
 
@@ -202,17 +329,72 @@ def create_app(client: CRMClient | None = None,
             app.config["CRM_CLIENT"] = CRMClient()
         return app.config["CRM_CLIENT"]
 
-    def open_proposals() -> list[dict]:
+    def all_proposals() -> list[dict]:
         if not proposals_path.exists():
             return []
-        all_p = json.loads(proposals_path.read_text(encoding="utf-8"))
+        return json.loads(proposals_path.read_text(encoding="utf-8"))
+
+    def open_proposals() -> list[dict]:
         decided = decisions_mod.load_decisions(decisions_path)
-        return decisions_mod.filter_undecided(all_p, decided)
+        return decisions_mod.filter_undecided(all_proposals(), decided)
+
+    def _decide_one(item_id: str, decision: str):
+        """Record one decision; apply first when it is an approval.
+
+        Returns (ok, message). A "match-" item is a clean-match
+        confirmation: it records the decision and writes nothing.
+        """
+        if decision not in ("approved", "rejected"):
+            return False, f"Unknown decision {decision!r}."
+        decided = decisions_mod.load_decisions(decisions_path)
+        if item_id in decided:
+            return False, "That item is already decided."
+        if item_id.startswith("match-"):
+            decisions_mod.record_decision(
+                item_id, decision, path=decisions_path)
+            return True, ("Match confirmation recorded; nothing was "
+                          "written to the CRM.")
+        proposal = next(
+            (p for p in all_proposals() if p["id"] == item_id), None)
+        if proposal is None:
+            return False, "Unknown item."
+        if decision == "rejected":
+            decisions_mod.record_decision(
+                item_id, "rejected", path=decisions_path)
+            return True, "Rejected; nothing was written."
+        try:
+            result = apply_proposal(get_client(), proposal)
+        except DriftError as exc:
+            return False, f"DRIFT: {exc}"
+        except CRMError as exc:
+            return False, f"CRM error, nothing recorded: {exc}"
+        decisions_mod.record_decision(
+            item_id, "approved", applied=True, crm_result=result,
+            path=decisions_path)
+        return True, "Approved and written to the CRM."
 
     @app.get("/")
     def index():
+        model = {"stores": [], "scraped": ""}
+        if model_path.exists():
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+        decided = {
+            k: v["decision"]
+            for k, v in decisions_mod.load_decisions(
+                decisions_path).items()}
+        page = _UI_PATH.read_text(encoding="utf-8")
+        page = page.replace(
+            "__DATA__", json.dumps(model["stores"],
+                                   ensure_ascii=False))
+        page = page.replace("__DECIDED__", json.dumps(decided))
+        page = page.replace("__SCRAPED__", model.get("scraped", ""))
+        return page
+
+    @app.get("/classic")
+    def classic():
         msg = request.args.get("msg", "")
-        cards = "".join(_render_proposal(p) for p in open_proposals())
+        cards = "".join(
+            _render_proposal(p) for p in open_proposals())
         if not cards:
             cards = "<p>No undecided proposals. </p>"
         return _PAGE.format(
@@ -221,31 +403,54 @@ def create_app(client: CRMClient | None = None,
 
     @app.post("/decide/<proposal_id>/<decision>")
     def decide(proposal_id: str, decision: str):
-        proposal = next(
-            (p for p in open_proposals() if p["id"] == proposal_id),
-            None)
-        if proposal is None:
-            return redirect(url_for(
-                "index", msg="That proposal is already decided."))
-        if decision == "rejected":
-            decisions_mod.record_decision(
-                proposal_id, "rejected", path=decisions_path)
-            return redirect(url_for(
-                "index", msg=f"Rejected {proposal['kind']} "
-                             f"({proposal_id}); nothing was written."))
+        _ok, msg = _decide_one(proposal_id, decision)
+        return redirect(url_for("classic", msg=msg))
+
+    @app.post("/api/decide_all")
+    def api_decide_all():
+        body = request.get_json(force=True) or {}
+        decided_out: dict = {}
+        errors: dict = {}
+        for item_id in body.get("ids", []):
+            ok, msg = _decide_one(item_id, body.get("decision"))
+            if ok:
+                decided_out[item_id] = body["decision"]
+            else:
+                errors[item_id] = msg
+        return {"ok": not errors, "decided": decided_out,
+                "errors": errors}
+
+    @app.post("/api/reset")
+    def api_reset():
         try:
-            result = apply_proposal(get_client(), proposal)
-        except DriftError as exc:
-            return redirect(url_for("index", msg=f"DRIFT: {exc}"))
+            accounts_original = json.loads(
+                (originals_dir / "crm_accounts_original.json")
+                .read_text(encoding="utf-8"))
+            contacts_original = json.loads(
+                (originals_dir / "crm_contacts_original.json")
+                .read_text(encoding="utf-8"))
+            report = reset_crm(get_client(), accounts_original,
+                               contacts_original)
+        except FileNotFoundError as exc:
+            return {"ok": False,
+                    "error": f"Original snapshot missing: {exc}"}
         except CRMError as exc:
-            return redirect(url_for(
-                "index", msg=f"CRM error, nothing recorded: {exc}"))
-        decisions_mod.record_decision(
-            proposal_id, "approved", applied=True, crm_result=result,
-            path=decisions_path)
-        return redirect(url_for(
-            "index", msg=f"Approved and written: {proposal['kind']} "
-                         f"({proposal_id})."))
+            return {"ok": False,
+                    "error": f"CRM error during reset: {exc}"}
+        decisions_mod.clear_decisions(decisions_path)
+        from .. import pipeline
+        from ..crm.snapshot import refresh_snapshot
+        snapshot_path = proposals_path.with_name("crm_accounts.json")
+        try:
+            refresh_snapshot(get_client(), snapshot_path)
+            summary = pipeline.build_proposals(
+                snapshot_path=snapshot_path,
+                decisions_path=decisions_path,
+                proposals_path=proposals_path)
+        except Exception as exc:  # the CRM reset itself already landed
+            return {"ok": True, "report": report,
+                    "rebuild_error": str(exc)}
+        return {"ok": True, "report": report, "summary": summary}
 
     return app
 

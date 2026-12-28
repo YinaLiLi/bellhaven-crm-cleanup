@@ -88,6 +88,21 @@ _FILLER_STREETS = ["Elm St", "Oak Ave", "Maple Dr", "Cedar Ln",
                    "Sunset Blvd", "Walnut St"]
 
 
+# The real API's write shape uses billing_* names (the CRM client
+# translates on the way out); the mock stores the plain shape, so it
+# translates back on the way in.
+_WIRE_TO_PLAIN = {
+    "billing_street": "street",
+    "billing_city": "city",
+    "billing_state": "state",
+    "billing_zip": "zip",
+}
+
+
+def _plain_fields(fields: dict) -> dict:
+    return {_WIRE_TO_PLAIN.get(k, k): v for k, v in fields.items()}
+
+
 def _account(aid, name, street, city, state, zip5, parent_id,
              revenue=0, ar=0, status="Active", note=""):
     return {
@@ -125,10 +140,18 @@ def _field_fix(loc: dict, flavour: int) -> dict:
     return {"street": street, "city": city, "zip": zip5}
 
 
-def build_seed(locations: list[dict]) -> tuple[list[dict], dict]:
-    """Build the synthetic account list and its golden labels."""
+def build_seed(locations: list[dict]) -> tuple[list[dict], dict, list[dict]]:
+    """Build the synthetic accounts, golden labels, and contacts.
+
+    Every location-representative account gets one Administrator
+    contact carrying the website's administrator name, so the
+    contact reconciliation agrees across the whole mock seed and
+    produces no contact proposals; the contact write paths are
+    exercised by unit tests with hand-built proposals instead.
+    """
     assert len(locations) == 34, "seed is designed for the 34 locations"
     accounts: list[dict] = []
+    contacts: list[dict] = []
     golden: dict = {"parent_account_id": PARENT_ID, "locations": {},
                     "duplicates": [], "crm_only": [], "other_accounts": []}
     counter = [0]
@@ -151,6 +174,12 @@ def build_seed(locations: list[dict]) -> tuple[list[dict], dict]:
                         loc["city"], loc["state"], loc["zip"], PARENT_ID)
         acct.update(overrides)
         accounts.append(acct)
+        contacts.append({
+            "contact_id": f"ct-{len(contacts) + 1:04d}",
+            "account_id": acct["id"],
+            "name": loc.get("administrator") or "",
+            "title": "Administrator", "email": "", "phone": "",
+            "is_active": True})
         return acct
 
     for i in _CLEAN_IDX:
@@ -232,18 +261,26 @@ def build_seed(locations: list[dict]) -> tuple[list[dict], dict]:
         accounts.append(acct)
         golden["other_accounts"].append(acct["id"])
 
-    return accounts, golden
+    return accounts, golden, contacts
 
 
 # ---------------------------------------------------------------------
 
 class _Store:
-    """Account store, optionally persisted to a JSON file."""
+    """Account store, optionally persisted to a JSON file.
 
-    def __init__(self, accounts: list[dict], db_path: Path | None):
+    Contacts live in memory only (the persisted file keeps its
+    accounts-only shape); a freshly seeded app always has them.
+    """
+
+    def __init__(self, accounts: list[dict], db_path: Path | None,
+                 contacts: list[dict] | None = None):
         self.db_path = db_path
         self.accounts = {a["id"]: dict(a) for a in accounts}
+        self.contacts = {c["contact_id"]: dict(c)
+                         for c in contacts or []}
         self.seq = 0
+        self.contact_seq = 0
 
     @classmethod
     def load(cls, db_path: Path) -> "_Store":
@@ -258,7 +295,7 @@ class _Store:
 
     def create(self, fields: dict) -> dict:
         self.seq += 1
-        acct = dict(fields)
+        acct = _plain_fields(fields)
         acct.setdefault("id", f"mock-{self.seq:04d}")
         while acct["id"] in self.accounts:
             self.seq += 1
@@ -269,6 +306,7 @@ class _Store:
 
 
 def create_app(accounts: list[dict] | None = None,
+               contacts: list[dict] | None = None,
                db_path: Path | None = None) -> Flask:
     if db_path is not None and db_path.exists():
         store = _Store.load(db_path)
@@ -276,8 +314,8 @@ def create_app(accounts: list[dict] | None = None,
         if accounts is None:
             locations = json.loads(
                 config.PREPARED_JSON.read_text(encoding="utf-8"))
-            accounts, _ = build_seed(locations)
-        store = _Store(accounts, db_path)
+            accounts, _, contacts = build_seed(locations)
+        store = _Store(accounts, db_path, contacts)
         store.save()
 
     app = Flask(__name__)
@@ -326,9 +364,51 @@ def create_app(accounts: list[dict] | None = None,
         acct = store.accounts.get(account_id)
         if acct is None:
             return jsonify({"detail": "account not found"}), 404
-        acct.update(request.get_json(force=True))
+        acct.update(_plain_fields(request.get_json(force=True)))
         store.save()
         return jsonify(acct)
+
+    @app.get("/api/v1/contacts")
+    def list_contacts():
+        args = request.args
+        items = list(store.contacts.values())
+        want = args.get("account_id")
+        if want:
+            items = [c for c in items if c.get("account_id") == want]
+        items.sort(key=lambda c: str(c["contact_id"]))
+        page = int(args.get("page", 1))
+        page_size = int(args.get("page_size", 50))
+        start = (page - 1) * page_size
+        return jsonify({"items": items[start:start + page_size],
+                        "total": len(items), "page": page,
+                        "page_size": page_size})
+
+    @app.get("/api/v1/contacts/<contact_id>")
+    def get_contact(contact_id):
+        contact = store.contacts.get(contact_id)
+        if contact is None:
+            return jsonify({"detail": "contact not found"}), 404
+        return jsonify(contact)
+
+    @app.post("/api/v1/contacts")
+    def create_contact():
+        store.contact_seq += 1
+        contact = dict(request.get_json(force=True))
+        contact.setdefault("contact_id",
+                           f"mock-ct-{store.contact_seq:04d}")
+        while contact["contact_id"] in store.contacts:
+            store.contact_seq += 1
+            contact["contact_id"] = f"mock-ct-{store.contact_seq:04d}"
+        store.contacts[contact["contact_id"]] = contact
+        return jsonify(contact), 201
+
+    @app.patch("/api/v1/contacts/<contact_id>")
+    def update_contact(contact_id):
+        contact = store.contacts.get(contact_id)
+        if contact is None:
+            return jsonify({"detail": "contact not found"}), 404
+        contact.update(request.get_json(force=True))
+        return jsonify(contact)
 
     return app
 
@@ -343,7 +423,7 @@ def main() -> int:
     args = parser.parse_args()
 
     locations = json.loads(config.PREPARED_JSON.read_text(encoding="utf-8"))
-    accounts, golden = build_seed(locations)
+    accounts, golden, _contacts = build_seed(locations)
     args.db.write_text(json.dumps(accounts, indent=2, sort_keys=True) + "\n",
                        encoding="utf-8")
     args.golden.write_text(

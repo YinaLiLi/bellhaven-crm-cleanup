@@ -21,8 +21,9 @@ def mock_crm():
     """Yield (client, golden, seed_accounts) against a fresh mock CRM."""
     locations = json.loads(
         (ROOT / "data" / "locations_clean.json").read_text(encoding="utf-8"))
-    accounts, golden = build_seed(locations)
-    server = make_server("127.0.0.1", 0, create_mock_app(accounts=accounts))
+    accounts, golden, _seed_contacts = build_seed(locations)
+    server = make_server("127.0.0.1", 0, create_mock_app(
+        accounts=accounts, contacts=_seed_contacts))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     client = CRMClient(

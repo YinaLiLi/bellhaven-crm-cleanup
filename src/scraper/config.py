@@ -39,5 +39,6 @@ ACCOUNTS_PREPARED_JSON = DATA_DIR / "crm_accounts_prepared.json"
 
 # CRM / matching / review data files.
 CRM_ACCOUNTS_JSON = DATA_DIR / "crm_accounts.json"
+CRM_CONTACTS_JSON = DATA_DIR / "crm_contacts.json"
 PROPOSALS_JSON = DATA_DIR / "proposals.json"
 DECISIONS_JSON = DATA_DIR / "decisions.json"

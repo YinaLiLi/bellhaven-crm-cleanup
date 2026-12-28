@@ -1,0 +1,2893 @@
+[
+  {
+    "actions": [
+      {
+        "account_id": "001H1JMVZWP46D5VUF",
+        "op": "update",
+        "set": {
+          "parent_id": [
+            "001FWSQ30SFW6S7604",
+            "0015QAPLGS3FVYEEEM"
+          ]
+        }
+      }
+    ],
+    "id": "18325edc96e8a8fa",
+    "match": {
+      "account": {
+        "city": "Zanesville",
+        "id": "001H1JMVZWP46D5VUF",
+        "lifetime_revenue": 0,
+        "name": "Cedar Trail of Zanesville",
+        "outstanding_ar": 0,
+        "parent_id": "001FWSQ30SFW6S7604",
+        "state": "OH",
+        "status": "Active",
+        "street": "2680 Maple Avenue",
+        "zip": "43701"
+      },
+      "account_id": "001H1JMVZWP46D5VUF",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "2680 Maple Ave\nZanesville, OH 43701",
+        "administrator": "Dale Amato",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Zanesville",
+        "name": "Bellhaven of Zanesville",
+        "name_key": "bellhaven of zanesville",
+        "phone": "(814) 599-2533",
+        "slug": "bellhaven-of-zanesville",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-zanesville",
+        "state": "OH",
+        "street": "2680 Maple Ave",
+        "zip": "43701",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "no revenue history with outstanding AR, so the account can move to the correct parent directly"
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0016KTS1UAWBRXS09J",
+        "op": "update",
+        "set": {
+          "parent_id": [
+            "",
+            "0015QAPLGS3FVYEEEM"
+          ]
+        }
+      }
+    ],
+    "id": "3395cb053b174a68",
+    "match": {
+      "account": {
+        "city": "Kettering",
+        "id": "0016KTS1UAWBRXS09J",
+        "lifetime_revenue": 0,
+        "name": "Kettering Nursing & Rehabilitation",
+        "outstanding_ar": 0,
+        "parent_id": "",
+        "state": "OH",
+        "status": "Active",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429"
+      },
+      "account_id": "0016KTS1UAWBRXS09J",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3313 Wilmington Pike\nKettering, OH 45429",
+        "administrator": "Priya Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Kettering",
+        "name": "Bellhaven of Kettering",
+        "name_key": "bellhaven of kettering",
+        "phone": "(231) 269-5449",
+        "slug": "bellhaven-of-kettering",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-kettering",
+        "state": "OH",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "no revenue history with outstanding AR, so the account can move to the correct parent directly"
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Marietta",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Marietta",
+          "note": "Created by CRM cleanup (CHOW): this facility's account moved from parent 001FWSQ30SFW6S7604 to 0015QAPLGS3FVYEEEM. The previous account (001A34WFSUYHCRBLFT) has revenue history and outstanding AR, so it is preserved for billing and points here via chow_current_account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(614) 337-1967",
+          "state": "OH",
+          "status": "Active",
+          "street": "805 Colegate Dr",
+          "zip": "45750"
+        },
+        "op": "create"
+      },
+      {
+        "account_id": "001A34WFSUYHCRBLFT",
+        "op": "update",
+        "set": {
+          "chow_current_account": [
+            "",
+            "$created"
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "$created",
+          "email": "",
+          "is_active": true,
+          "name": "Rosa Dietz",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "5adb8f7da720a848",
+    "match": {
+      "account": {
+        "city": "Marietta",
+        "id": "001A34WFSUYHCRBLFT",
+        "lifetime_revenue": 51250,
+        "name": "Bellhaven of Marietta",
+        "outstanding_ar": 3800,
+        "parent_id": "001FWSQ30SFW6S7604",
+        "state": "OH",
+        "status": "Active",
+        "street": "805 Colegate Drive",
+        "zip": "45750"
+      },
+      "account_id": "001A34WFSUYHCRBLFT",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "805 Colegate Dr\nMarietta, OH 45750",
+        "administrator": "Rosa Dietz",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Marietta",
+        "name": "Bellhaven of Marietta",
+        "name_key": "bellhaven of marietta",
+        "phone": "(614) 337-1967",
+        "slug": "bellhaven-of-marietta",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-marietta",
+        "state": "OH",
+        "street": "805 Colegate Dr",
+        "zip": "45750",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "account has revenue history and outstanding AR > 0, so the brief's CHOW rule applies: the old account is preserved, a new account is created under the correct parent, and the old account links to it via chow_current_account",
+      "The website's administrator is created as a contact on the NEW account; the old account's contacts are left exactly as they are."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Tiffin",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Tiffin",
+          "note": "Created by CRM cleanup (CHOW): this facility's account moved from parent 001FWSQ30SFW6S7604 to 0015QAPLGS3FVYEEEM. The previous account (001U6RW32TY0WSXZZB) has revenue history and outstanding AR, so it is preserved for billing and points here via chow_current_account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(260) 589-2589",
+          "state": "OH",
+          "status": "Active",
+          "street": "45 St Lawrence Dr",
+          "zip": "44883"
+        },
+        "op": "create"
+      },
+      {
+        "account_id": "001U6RW32TY0WSXZZB",
+        "op": "update",
+        "set": {
+          "chow_current_account": [
+            "",
+            "$created"
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "$created",
+          "email": "",
+          "is_active": true,
+          "name": "Walt Osei",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "9f2f21c05572cca0",
+    "match": {
+      "account": {
+        "city": "Tiffin",
+        "id": "001U6RW32TY0WSXZZB",
+        "lifetime_revenue": 84000,
+        "name": "Bellhaven of Tiffin",
+        "outstanding_ar": 12400,
+        "parent_id": "001FWSQ30SFW6S7604",
+        "state": "OH",
+        "status": "Active",
+        "street": "45 St Lawrence Dr",
+        "zip": "44883"
+      },
+      "account_id": "001U6RW32TY0WSXZZB",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "45 St Lawrence Dr\nTiffin, OH 44883",
+        "administrator": "Walt Osei",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Tiffin",
+        "name": "Bellhaven of Tiffin",
+        "name_key": "bellhaven of tiffin",
+        "phone": "(260) 589-2589",
+        "slug": "bellhaven-of-tiffin",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-tiffin",
+        "state": "OH",
+        "street": "45 St Lawrence Dr",
+        "zip": "44883",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "account has revenue history and outstanding AR > 0, so the brief's CHOW rule applies: the old account is preserved, a new account is created under the correct parent, and the old account links to it via chow_current_account",
+      "The website's administrator is created as a contact on the NEW account; the old account's contacts are left exactly as they are."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001LGFPBJY4N9MB6KL",
+        "op": "update",
+        "set": {
+          "parent_id": [
+            "001FJZYHR7MLFMNPLL",
+            "0015QAPLGS3FVYEEEM"
+          ]
+        }
+      }
+    ],
+    "id": "e9f590cd4a60fe0d",
+    "match": {
+      "account": {
+        "city": "Lima",
+        "id": "001LGFPBJY4N9MB6KL",
+        "lifetime_revenue": 47000,
+        "name": "Bellhaven Crossings of Lima",
+        "outstanding_ar": 0,
+        "parent_id": "001FJZYHR7MLFMNPLL",
+        "state": "OH",
+        "status": "Active",
+        "street": "3115 N Cole St",
+        "zip": "45801"
+      },
+      "account_id": "001LGFPBJY4N9MB6KL",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3115 N Cole St\nLima, OH 45801",
+        "administrator": "Tricia Fitch",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Lima",
+        "name": "Bellhaven Crossings of Lima",
+        "name_key": "bellhaven crossings of lima",
+        "phone": "(231) 539-3617",
+        "slug": "bellhaven-crossings-of-lima",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-crossings-of-lima",
+        "state": "OH",
+        "street": "3115 N Cole St",
+        "zip": "45801",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "no revenue history with outstanding AR, so the account can move to the correct parent directly"
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0017MN2JYAJBDS8WQZ",
+        "op": "update",
+        "set": {
+          "name": [
+            "Sunny Acres Retirement Home",
+            "Bellhaven Willow Creek"
+          ]
+        }
+      }
+    ],
+    "id": "214eb340d83ed4e3",
+    "match": {
+      "account": {
+        "city": "Portage",
+        "id": "0017MN2JYAJBDS8WQZ",
+        "lifetime_revenue": 0,
+        "name": "Sunny Acres Retirement Home",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "8060 Willow Creek Lane",
+        "zip": "49024"
+      },
+      "account_id": "0017MN2JYAJBDS8WQZ",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "8060 Willow Creek Ln\nPortage, MI 49024",
+        "administrator": "Walt Mabry",
+        "care_offerings": [
+          "Memory Support"
+        ],
+        "city": "Portage",
+        "name": "Bellhaven Willow Creek",
+        "name_key": "bellhaven willow creek",
+        "phone": "(419) 394-5494",
+        "slug": "bellhaven-willow-creek",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-willow-creek",
+        "state": "MI",
+        "street": "8060 Willow Creek Ln",
+        "zip": "49024",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001RJU1X4NBWC1Q0G7",
+        "op": "update",
+        "set": {
+          "name": [
+            "Riverbend Manor Care Center",
+            "Bellhaven of Chagrin Falls"
+          ]
+        }
+      }
+    ],
+    "id": "2cf577c05fce85c3",
+    "match": {
+      "account": {
+        "city": "Chagrin Falls",
+        "id": "001RJU1X4NBWC1Q0G7",
+        "lifetime_revenue": 0,
+        "name": "Riverbend Manor Care Center",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "150 River St",
+        "zip": "44022"
+      },
+      "account_id": "001RJU1X4NBWC1Q0G7",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "150 River St\nChagrin Falls, OH 44022",
+        "administrator": "Dale Mabry",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Chagrin Falls",
+        "name": "Bellhaven of Chagrin Falls",
+        "name_key": "bellhaven of chagrin falls",
+        "phone": "(231) 283-7448",
+        "slug": "bellhaven-of-chagrin-falls",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-chagrin-falls",
+        "state": "OH",
+        "street": "150 River St",
+        "zip": "44022",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001RJ0D7Z5MAZN5HX5",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(734) 319-7813",
+            "(517) 314-5115"
+          ]
+        }
+      }
+    ],
+    "id": "393a1ff76679f8a2",
+    "match": {
+      "account": {
+        "city": "Ashland",
+        "id": "001RJ0D7Z5MAZN5HX5",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Health Care Center of Ashland",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "1631 Claremont Ave",
+        "zip": "44805"
+      },
+      "account_id": "001RJ0D7Z5MAZN5HX5",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "1631 Claremont Ave\nAshland, OH 44805",
+        "administrator": "Carla Okafor",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Ashland",
+        "name": "Bellhaven Healthcare Centre of Ashland",
+        "name_key": "bellhaven healthcare centre of ashland",
+        "phone": "(517) 314-5115",
+        "slug": "bellhaven-healthcare-centre-of-ashland",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-healthcare-centre-of-ashland",
+        "state": "OH",
+        "street": "1631 Claremont Ave",
+        "zip": "44805",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001RJU1X4NBWC1Q0G7",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(517) 457-9548",
+            "(231) 283-7448"
+          ]
+        }
+      }
+    ],
+    "id": "6812e706dcca4694",
+    "match": {
+      "account": {
+        "city": "Chagrin Falls",
+        "id": "001RJU1X4NBWC1Q0G7",
+        "lifetime_revenue": 0,
+        "name": "Riverbend Manor Care Center",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "150 River St",
+        "zip": "44022"
+      },
+      "account_id": "001RJU1X4NBWC1Q0G7",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "150 River St\nChagrin Falls, OH 44022",
+        "administrator": "Dale Mabry",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Chagrin Falls",
+        "name": "Bellhaven of Chagrin Falls",
+        "name_key": "bellhaven of chagrin falls",
+        "phone": "(231) 283-7448",
+        "slug": "bellhaven-of-chagrin-falls",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-chagrin-falls",
+        "state": "OH",
+        "street": "150 River St",
+        "zip": "44022",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0016KTS1UAWBRXS09J",
+        "op": "update",
+        "set": {
+          "name": [
+            "Kettering Nursing & Rehabilitation",
+            "Bellhaven of Kettering"
+          ]
+        }
+      }
+    ],
+    "id": "6d6d0d203bd3c64b",
+    "match": {
+      "account": {
+        "city": "Kettering",
+        "id": "0016KTS1UAWBRXS09J",
+        "lifetime_revenue": 0,
+        "name": "Kettering Nursing & Rehabilitation",
+        "outstanding_ar": 0,
+        "parent_id": "",
+        "state": "OH",
+        "status": "Active",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429"
+      },
+      "account_id": "0016KTS1UAWBRXS09J",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3313 Wilmington Pike\nKettering, OH 45429",
+        "administrator": "Priya Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Kettering",
+        "name": "Bellhaven of Kettering",
+        "name_key": "bellhaven of kettering",
+        "phone": "(231) 269-5449",
+        "slug": "bellhaven-of-kettering",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-kettering",
+        "state": "OH",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0016KTS1UAWBRXS09J",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(216) 345-3441",
+            "(231) 269-5449"
+          ]
+        }
+      }
+    ],
+    "id": "6e9de3afbd5d9241",
+    "match": {
+      "account": {
+        "city": "Kettering",
+        "id": "0016KTS1UAWBRXS09J",
+        "lifetime_revenue": 0,
+        "name": "Kettering Nursing & Rehabilitation",
+        "outstanding_ar": 0,
+        "parent_id": "",
+        "state": "OH",
+        "status": "Active",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429"
+      },
+      "account_id": "0016KTS1UAWBRXS09J",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3313 Wilmington Pike\nKettering, OH 45429",
+        "administrator": "Priya Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Kettering",
+        "name": "Bellhaven of Kettering",
+        "name_key": "bellhaven of kettering",
+        "phone": "(231) 269-5449",
+        "slug": "bellhaven-of-kettering",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-kettering",
+        "state": "OH",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0010KJFP601YNTZVDA",
+        "op": "update",
+        "set": {
+          "name": [
+            "Arbors at Bellhaven Dayton",
+            "The Arbors at Bellhaven - Dayton"
+          ]
+        }
+      }
+    ],
+    "id": "798877a55457f937",
+    "match": {
+      "account": {
+        "city": "Dayton",
+        "id": "0010KJFP601YNTZVDA",
+        "lifetime_revenue": 0,
+        "name": "Arbors at Bellhaven Dayton",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "2210 Salem Ave",
+        "zip": "45406"
+      },
+      "account_id": "0010KJFP601YNTZVDA",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "2210 Salem Ave\nDayton, OH 45406",
+        "administrator": "Ray Novak",
+        "care_offerings": [
+          "Memory Support"
+        ],
+        "city": "Dayton",
+        "name": "The Arbors at Bellhaven - Dayton",
+        "name_key": "the arbors at bellhaven dayton",
+        "phone": "(260) 254-7592",
+        "slug": "the-arbors-at-bellhaven-dayton",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/the-arbors-at-bellhaven-dayton",
+        "state": "OH",
+        "street": "2210 Salem Ave",
+        "zip": "45406",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0017MN2JYAJBDS8WQZ",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(216) 898-7925",
+            "(419) 394-5494"
+          ]
+        }
+      }
+    ],
+    "id": "7be48c33321dc158",
+    "match": {
+      "account": {
+        "city": "Portage",
+        "id": "0017MN2JYAJBDS8WQZ",
+        "lifetime_revenue": 0,
+        "name": "Sunny Acres Retirement Home",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "8060 Willow Creek Lane",
+        "zip": "49024"
+      },
+      "account_id": "0017MN2JYAJBDS8WQZ",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "8060 Willow Creek Ln\nPortage, MI 49024",
+        "administrator": "Walt Mabry",
+        "care_offerings": [
+          "Memory Support"
+        ],
+        "city": "Portage",
+        "name": "Bellhaven Willow Creek",
+        "name_key": "bellhaven willow creek",
+        "phone": "(419) 394-5494",
+        "slug": "bellhaven-willow-creek",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-willow-creek",
+        "state": "MI",
+        "street": "8060 Willow Creek Ln",
+        "zip": "49024",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0013NUZQHQUEZ8DXEG",
+        "op": "update",
+        "set": {
+          "name": [
+            "Chesterton Senior Commons",
+            "Bellhaven of Chesterton"
+          ]
+        }
+      }
+    ],
+    "id": "84583c95fb88482f",
+    "match": {
+      "account": {
+        "city": "Chesterton",
+        "id": "0013NUZQHQUEZ8DXEG",
+        "lifetime_revenue": 0,
+        "name": "Chesterton Senior Commons",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "IN",
+        "status": "Active",
+        "street": "1250 Northwest Franklin St",
+        "zip": "46304"
+      },
+      "account_id": "0013NUZQHQUEZ8DXEG",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "1250 NW Franklin Street\nChesterton, IN 46304",
+        "administrator": "Karen Reyes",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Chesterton",
+        "name": "Bellhaven of Chesterton",
+        "name_key": "bellhaven of chesterton",
+        "phone": "(216) 551-3978",
+        "slug": "bellhaven-of-chesterton",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-chesterton",
+        "state": "IN",
+        "street": "1250 NW Franklin Street",
+        "zip": "46304",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001H1JMVZWP46D5VUF",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(517) 817-8191",
+            "(814) 599-2533"
+          ]
+        }
+      }
+    ],
+    "id": "90f46d21785b9ed0",
+    "match": {
+      "account": {
+        "city": "Zanesville",
+        "id": "001H1JMVZWP46D5VUF",
+        "lifetime_revenue": 0,
+        "name": "Cedar Trail of Zanesville",
+        "outstanding_ar": 0,
+        "parent_id": "001FWSQ30SFW6S7604",
+        "state": "OH",
+        "status": "Active",
+        "street": "2680 Maple Avenue",
+        "zip": "43701"
+      },
+      "account_id": "001H1JMVZWP46D5VUF",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "2680 Maple Ave\nZanesville, OH 43701",
+        "administrator": "Dale Amato",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Zanesville",
+        "name": "Bellhaven of Zanesville",
+        "name_key": "bellhaven of zanesville",
+        "phone": "(814) 599-2533",
+        "slug": "bellhaven-of-zanesville",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-zanesville",
+        "state": "OH",
+        "street": "2680 Maple Ave",
+        "zip": "43701",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001RJ0D7Z5MAZN5HX5",
+        "op": "update",
+        "set": {
+          "name": [
+            "Bellhaven Health Care Center of Ashland",
+            "Bellhaven Healthcare Centre of Ashland"
+          ]
+        }
+      }
+    ],
+    "id": "9278ba8025b23a8e",
+    "match": {
+      "account": {
+        "city": "Ashland",
+        "id": "001RJ0D7Z5MAZN5HX5",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Health Care Center of Ashland",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "1631 Claremont Ave",
+        "zip": "44805"
+      },
+      "account_id": "001RJ0D7Z5MAZN5HX5",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "1631 Claremont Ave\nAshland, OH 44805",
+        "administrator": "Carla Okafor",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Ashland",
+        "name": "Bellhaven Healthcare Centre of Ashland",
+        "name_key": "bellhaven healthcare centre of ashland",
+        "phone": "(517) 314-5115",
+        "slug": "bellhaven-healthcare-centre-of-ashland",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-healthcare-centre-of-ashland",
+        "state": "OH",
+        "street": "1631 Claremont Ave",
+        "zip": "44805",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "00191H7JR16471SZ34",
+        "op": "update",
+        "set": {
+          "name": [
+            "Bellhaven of Sycamore Ridge",
+            "Bellhaven at Sycamore Ridge"
+          ]
+        }
+      }
+    ],
+    "id": "9b917c621f80d672",
+    "match": {
+      "account": {
+        "city": "Miamisburg",
+        "id": "00191H7JR16471SZ34",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Sycamore Ridge",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342"
+      },
+      "account_id": "00191H7JR16471SZ34",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "7420 Sycamore Ridge Dr\nMiamisburg, OH 45342",
+        "administrator": "Tom Bloom",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Miamisburg",
+        "name": "Bellhaven at Sycamore Ridge",
+        "name_key": "bellhaven at sycamore ridge",
+        "phone": "(260) 365-6510",
+        "slug": "bellhaven-at-sycamore-ridge",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-sycamore-ridge",
+        "state": "OH",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "00191H7JR16471SZ34",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(419) 982-7764",
+            "(260) 365-6510"
+          ]
+        }
+      }
+    ],
+    "id": "aa3562ddc045b7e3",
+    "match": {
+      "account": {
+        "city": "Miamisburg",
+        "id": "00191H7JR16471SZ34",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Sycamore Ridge",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342"
+      },
+      "account_id": "00191H7JR16471SZ34",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "7420 Sycamore Ridge Dr\nMiamisburg, OH 45342",
+        "administrator": "Tom Bloom",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Miamisburg",
+        "name": "Bellhaven at Sycamore Ridge",
+        "name_key": "bellhaven at sycamore ridge",
+        "phone": "(260) 365-6510",
+        "slug": "bellhaven-at-sycamore-ridge",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-sycamore-ridge",
+        "state": "OH",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001TZCSTBZFM6K5BGN",
+        "op": "update",
+        "set": {
+          "name": [
+            "Bellhaven Rehab and Nursing of Grove City",
+            "Bellhaven Rehabilitation & Nursing of Grove City"
+          ]
+        }
+      }
+    ],
+    "id": "ac8251344dd49088",
+    "match": {
+      "account": {
+        "city": "Grove City",
+        "id": "001TZCSTBZFM6K5BGN",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Rehab and Nursing of Grove City",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "3985 Broadway",
+        "zip": "43123"
+      },
+      "account_id": "001TZCSTBZFM6K5BGN",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3985 Broadway\nGrove City, OH 43123",
+        "administrator": "Marie Vogel",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Grove City",
+        "name": "Bellhaven Rehabilitation & Nursing of Grove City",
+        "name_key": "bellhaven rehabilitation nursing of grove city",
+        "phone": "(614) 555-7729",
+        "slug": "bellhaven-rehabilitation-nursing-of-grove-city",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-rehabilitation-nursing-of-grove-city",
+        "state": "OH",
+        "street": "3985 Broadway",
+        "zip": "43123",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0010KJFP601YNTZVDA",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(216) 659-9837",
+            "(260) 254-7592"
+          ]
+        }
+      }
+    ],
+    "id": "e59e106b56d5d7a8",
+    "match": {
+      "account": {
+        "city": "Dayton",
+        "id": "0010KJFP601YNTZVDA",
+        "lifetime_revenue": 0,
+        "name": "Arbors at Bellhaven Dayton",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "2210 Salem Ave",
+        "zip": "45406"
+      },
+      "account_id": "0010KJFP601YNTZVDA",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "2210 Salem Ave\nDayton, OH 45406",
+        "administrator": "Ray Novak",
+        "care_offerings": [
+          "Memory Support"
+        ],
+        "city": "Dayton",
+        "name": "The Arbors at Bellhaven - Dayton",
+        "name_key": "the arbors at bellhaven dayton",
+        "phone": "(260) 254-7592",
+        "slug": "the-arbors-at-bellhaven-dayton",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/the-arbors-at-bellhaven-dayton",
+        "state": "OH",
+        "street": "2210 Salem Ave",
+        "zip": "45406",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001CF3LDWVRGL09P4F",
+        "op": "update",
+        "set": {
+          "zip": [
+            "45626",
+            "45662"
+          ]
+        }
+      }
+    ],
+    "id": "f15b7123a7ac177a",
+    "match": {
+      "account": {
+        "city": "Portsmouth",
+        "id": "001CF3LDWVRGL09P4F",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Portsmouth",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "2222 Gallia St",
+        "zip": "45626"
+      },
+      "account_id": "001CF3LDWVRGL09P4F",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "close"
+      },
+      "location": {
+        "address_raw": "2222 Gallia St\nPortsmouth, OH 45662",
+        "administrator": "Tanya Quinn",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Portsmouth",
+        "name": "Bellhaven of Portsmouth",
+        "name_key": "bellhaven of portsmouth",
+        "phone": "(330) 431-2495",
+        "slug": "bellhaven-of-portsmouth",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-portsmouth",
+        "state": "OH",
+        "street": "2222 Gallia St",
+        "zip": "45662",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001H1JMVZWP46D5VUF",
+        "op": "update",
+        "set": {
+          "name": [
+            "Cedar Trail of Zanesville",
+            "Bellhaven of Zanesville"
+          ]
+        }
+      }
+    ],
+    "id": "ff5e6f2e26b45263",
+    "match": {
+      "account": {
+        "city": "Zanesville",
+        "id": "001H1JMVZWP46D5VUF",
+        "lifetime_revenue": 0,
+        "name": "Cedar Trail of Zanesville",
+        "outstanding_ar": 0,
+        "parent_id": "001FWSQ30SFW6S7604",
+        "state": "OH",
+        "status": "Active",
+        "street": "2680 Maple Avenue",
+        "zip": "43701"
+      },
+      "account_id": "001H1JMVZWP46D5VUF",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "2680 Maple Ave\nZanesville, OH 43701",
+        "administrator": "Dale Amato",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Zanesville",
+        "name": "Bellhaven of Zanesville",
+        "name_key": "bellhaven of zanesville",
+        "phone": "(814) 599-2533",
+        "slug": "bellhaven-of-zanesville",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-zanesville",
+        "state": "OH",
+        "street": "2680 Maple Ave",
+        "zip": "43701",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001R4PXTUD9R6FNN8V",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(231) 238-4862",
+            "(330) 691-2711"
+          ]
+        }
+      }
+    ],
+    "id": "2579ab95cc030725",
+    "match": {
+      "account": {
+        "city": "Defiance",
+        "id": "001R4PXTUD9R6FNN8V",
+        "lifetime_revenue": 66000,
+        "name": "Bellhaven of Defiance",
+        "outstanding_ar": 9500,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "700 Carpenter Road",
+        "zip": "43512"
+      },
+      "account_id": "001R4PXTUD9R6FNN8V",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "700 Carpenter Rd\nDefiance, OH 43512",
+        "administrator": "Victor Barros",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Defiance",
+        "name": "Bellhaven of Defiance",
+        "name_key": "bellhaven of defiance",
+        "phone": "(330) 691-2711",
+        "slug": "bellhaven-of-defiance",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-defiance",
+        "state": "OH",
+        "street": "700 Carpenter Rd",
+        "zip": "43512",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001UELXDAKFRKB8932",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(614) 512-8712",
+            "(330) 733-6423"
+          ]
+        }
+      }
+    ],
+    "id": "2b5623b567c6c6f1",
+    "match": {
+      "account": {
+        "city": "Port Clinton",
+        "id": "001UELXDAKFRKB8932",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Port Clinton",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "1420 Harbor Point Dr",
+        "zip": "43452"
+      },
+      "account_id": "001UELXDAKFRKB8932",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "1420 Harbor Point Dr\nPort Clinton, OH 43452",
+        "administrator": "Brenda Whitfield",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Port Clinton",
+        "name": "Bellhaven of Port Clinton",
+        "name_key": "bellhaven of port clinton",
+        "phone": "(330) 733-6423",
+        "slug": "bellhaven-of-port-clinton",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-port-clinton",
+        "state": "OH",
+        "street": "1420 Harbor Point Dr",
+        "zip": "43452",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001CVBBCSDM7YHN220",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(419) 495-1741",
+            "(614) 792-9343"
+          ]
+        }
+      }
+    ],
+    "id": "50d645302192b5de",
+    "match": {
+      "account": {
+        "city": "Erie",
+        "id": "001CVBBCSDM7YHN220",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Shores of Erie",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "PA",
+        "status": "Active",
+        "street": "4930 W Lake Rd",
+        "zip": "16505"
+      },
+      "account_id": "001CVBBCSDM7YHN220",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "4930 W Lake Rd\nErie, PA 16505",
+        "administrator": "Angela Quinn",
+        "care_offerings": [
+          "Assisted Living",
+          "Memory Support"
+        ],
+        "city": "Erie",
+        "name": "Bellhaven Shores of Erie",
+        "name_key": "bellhaven shores of erie",
+        "phone": "(614) 792-9343",
+        "slug": "bellhaven-shores-of-erie",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-shores-of-erie",
+        "state": "PA",
+        "street": "4930 W Lake Rd",
+        "zip": "16505",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0015L38R1Z5947ZZP7",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(330) 314-3109",
+            "(517) 847-7948"
+          ]
+        }
+      }
+    ],
+    "id": "6177bf57fc9550eb",
+    "match": {
+      "account": {
+        "city": "Marion",
+        "id": "0015L38R1Z5947ZZP7",
+        "lifetime_revenue": 87000,
+        "name": "Bellhaven of Marion",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "199 Barks Road West",
+        "zip": "43302"
+      },
+      "account_id": "0015L38R1Z5947ZZP7",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "199 Barks Rd W\nMarion, OH 43302",
+        "administrator": "Doug Amato",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Marion",
+        "name": "Bellhaven of Marion",
+        "name_key": "bellhaven of marion",
+        "phone": "(517) 847-7948",
+        "slug": "bellhaven-of-marion",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-marion",
+        "state": "OH",
+        "street": "199 Barks Rd W",
+        "zip": "43302",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001U1750VLVJAGG1S5",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(814) 291-2902",
+            "(814) 412-2218"
+          ]
+        }
+      }
+    ],
+    "id": "7d105962f52c42b1",
+    "match": {
+      "account": {
+        "city": "Monroe",
+        "id": "001U1750VLVJAGG1S5",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Gardens of Monroe",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "750 Stewart Rd",
+        "zip": "48162"
+      },
+      "account_id": "001U1750VLVJAGG1S5",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "750 Stewart Rd\nMonroe, MI 48162",
+        "administrator": "Phil Mabry",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Monroe",
+        "name": "Bellhaven Gardens of Monroe",
+        "name_key": "bellhaven gardens of monroe",
+        "phone": "(814) 412-2218",
+        "slug": "bellhaven-gardens-of-monroe",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-gardens-of-monroe",
+        "state": "MI",
+        "street": "750 Stewart Rd",
+        "zip": "48162",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001LGFPBJY4N9MB6KL",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(734) 872-9575",
+            "(231) 539-3617"
+          ]
+        }
+      }
+    ],
+    "id": "9b3d019f461b2489",
+    "match": {
+      "account": {
+        "city": "Lima",
+        "id": "001LGFPBJY4N9MB6KL",
+        "lifetime_revenue": 47000,
+        "name": "Bellhaven Crossings of Lima",
+        "outstanding_ar": 0,
+        "parent_id": "001FJZYHR7MLFMNPLL",
+        "state": "OH",
+        "status": "Active",
+        "street": "3115 N Cole St",
+        "zip": "45801"
+      },
+      "account_id": "001LGFPBJY4N9MB6KL",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "3115 N Cole St\nLima, OH 45801",
+        "administrator": "Tricia Fitch",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Lima",
+        "name": "Bellhaven Crossings of Lima",
+        "name_key": "bellhaven crossings of lima",
+        "phone": "(231) 539-3617",
+        "slug": "bellhaven-crossings-of-lima",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-crossings-of-lima",
+        "state": "OH",
+        "street": "3115 N Cole St",
+        "zip": "45801",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001JQER1RMYKNRLNME",
+        "op": "update",
+        "set": {
+          "phone": [
+            "(517) 409-8156",
+            "(330) 405-6040"
+          ]
+        }
+      }
+    ],
+    "id": "e4467352706b7f11",
+    "match": {
+      "account": {
+        "city": "Goshen",
+        "id": "001JQER1RMYKNRLNME",
+        "lifetime_revenue": 121000,
+        "name": "Bellhaven of Goshen",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "IN",
+        "status": "Active",
+        "street": "1610 College Avenue",
+        "zip": "46526"
+      },
+      "account_id": "001JQER1RMYKNRLNME",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "location": {
+        "address_raw": "1610 College Ave\nGoshen, IN 46526",
+        "administrator": "Tanya Castellano",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Goshen",
+        "name": "Bellhaven of Goshen",
+        "name_key": "bellhaven of goshen",
+        "phone": "(330) 405-6040",
+        "slug": "bellhaven-of-goshen",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-goshen",
+        "state": "IN",
+        "street": "1610 College Ave",
+        "zip": "46526",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The account phone differs from the phone the website publishes for this community."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "account_id": "0016KTS1UAWBRXS09J",
+          "email": "",
+          "is_active": true,
+          "name": "Priya Ashby",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "1faf22de2d017e70",
+    "match": {
+      "account": {
+        "city": "Kettering",
+        "id": "0016KTS1UAWBRXS09J",
+        "lifetime_revenue": 0,
+        "name": "Kettering Nursing & Rehabilitation",
+        "outstanding_ar": 0,
+        "parent_id": "",
+        "state": "OH",
+        "status": "Active",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429"
+      },
+      "account_id": "0016KTS1UAWBRXS09J",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": null,
+      "location": {
+        "address_raw": "3313 Wilmington Pike\nKettering, OH 45429",
+        "administrator": "Priya Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Kettering",
+        "name": "Bellhaven of Kettering",
+        "name_key": "bellhaven of kettering",
+        "phone": "(231) 269-5449",
+        "slug": "bellhaven-of-kettering",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-kettering",
+        "state": "OH",
+        "street": "3313 Wilmington Pike",
+        "zip": "45429",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names an administrator for this community; the CRM account has no contact with the Administrator title."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "contact_id": "003G2K3F73XPN9UJ71",
+        "op": "update_contact",
+        "set": {
+          "is_active": [
+            true,
+            false
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "00191H7JR16471SZ34",
+          "email": "",
+          "is_active": true,
+          "name": "Tom Bloom",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "3bff4861ecdde115",
+    "match": {
+      "account": {
+        "city": "Miamisburg",
+        "id": "00191H7JR16471SZ34",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Sycamore Ridge",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342"
+      },
+      "account_id": "00191H7JR16471SZ34",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": {
+        "id": "003G2K3F73XPN9UJ71",
+        "name": "Sofia Castellano",
+        "title": "Administrator"
+      },
+      "location": {
+        "address_raw": "7420 Sycamore Ridge Dr\nMiamisburg, OH 45342",
+        "administrator": "Tom Bloom",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Miamisburg",
+        "name": "Bellhaven at Sycamore Ridge",
+        "name_key": "bellhaven at sycamore ridge",
+        "phone": "(260) 365-6510",
+        "slug": "bellhaven-at-sycamore-ridge",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-sycamore-ridge",
+        "state": "OH",
+        "street": "7420 Sycamore Ridge Dr",
+        "zip": "45342",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names a different administrator than the CRM contact with the Administrator title, and the website name appears under no title on this account: a different person, not a misspelling. The old contact is inactivated (never renamed) and a new contact is created."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "account_id": "0017MN2JYAJBDS8WQZ",
+          "email": "",
+          "is_active": true,
+          "name": "Walt Mabry",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "433c3d5250186319",
+    "match": {
+      "account": {
+        "city": "Portage",
+        "id": "0017MN2JYAJBDS8WQZ",
+        "lifetime_revenue": 0,
+        "name": "Sunny Acres Retirement Home",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "8060 Willow Creek Lane",
+        "zip": "49024"
+      },
+      "account_id": "0017MN2JYAJBDS8WQZ",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "miss",
+        "score": 7.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": null,
+      "location": {
+        "address_raw": "8060 Willow Creek Ln\nPortage, MI 49024",
+        "administrator": "Walt Mabry",
+        "care_offerings": [
+          "Memory Support"
+        ],
+        "city": "Portage",
+        "name": "Bellhaven Willow Creek",
+        "name_key": "bellhaven willow creek",
+        "phone": "(419) 394-5494",
+        "slug": "bellhaven-willow-creek",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-willow-creek",
+        "state": "MI",
+        "street": "8060 Willow Creek Ln",
+        "zip": "49024",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names an administrator for this community; the CRM account has no contact with the Administrator title."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "account_id": "001TZCSTBZFM6K5BGN",
+          "email": "",
+          "is_active": true,
+          "name": "Marie Vogel",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "54865591269f3f31",
+    "match": {
+      "account": {
+        "city": "Grove City",
+        "id": "001TZCSTBZFM6K5BGN",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Rehab and Nursing of Grove City",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "3985 Broadway",
+        "zip": "43123"
+      },
+      "account_id": "001TZCSTBZFM6K5BGN",
+      "band": "possible",
+      "comparison": {
+        "city": "match",
+        "name": "close",
+        "score": 8.5,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": null,
+      "location": {
+        "address_raw": "3985 Broadway\nGrove City, OH 43123",
+        "administrator": "Marie Vogel",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Grove City",
+        "name": "Bellhaven Rehabilitation & Nursing of Grove City",
+        "name_key": "bellhaven rehabilitation nursing of grove city",
+        "phone": "(614) 555-7729",
+        "slug": "bellhaven-rehabilitation-nursing-of-grove-city",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-rehabilitation-nursing-of-grove-city",
+        "state": "OH",
+        "street": "3985 Broadway",
+        "zip": "43123",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names an administrator for this community; the CRM account has no contact with the Administrator title."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "account_id": "001KC1NG7EZDEKKA3T",
+          "email": "",
+          "is_active": true,
+          "name": "Chris Pike",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "06bba049764945d3",
+    "match": {
+      "account": {
+        "city": "Meadville",
+        "id": "001KC1NG7EZDEKKA3T",
+        "lifetime_revenue": 87000,
+        "name": "Bellhaven of Meadville",
+        "outstanding_ar": 1000,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "PA",
+        "status": "Active",
+        "street": "341 Chestnut Street",
+        "zip": "16335"
+      },
+      "account_id": "001KC1NG7EZDEKKA3T",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": null,
+      "location": {
+        "address_raw": "341 Chestnut St\nMeadville, PA 16335",
+        "administrator": "Chris Pike",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Meadville",
+        "name": "Bellhaven of Meadville",
+        "name_key": "bellhaven of meadville",
+        "phone": "(419) 848-5389",
+        "slug": "bellhaven-of-meadville",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-meadville",
+        "state": "PA",
+        "street": "341 Chestnut St",
+        "zip": "16335",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names an administrator for this community; the CRM account has no contact with the Administrator title."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "contact_id": "003BZ72XFE1D773UU1",
+        "op": "update_contact",
+        "set": {
+          "is_active": [
+            true,
+            false
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "001MVVAPY6U5TVYRC4",
+          "email": "",
+          "is_active": true,
+          "name": "Dale Green",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "4ff3608f3a825269",
+    "match": {
+      "account": {
+        "city": "Saline",
+        "id": "001MVVAPY6U5TVYRC4",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Saline",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "980 West Michigan Avenue",
+        "zip": "48176"
+      },
+      "account_id": "001MVVAPY6U5TVYRC4",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": {
+        "id": "003BZ72XFE1D773UU1",
+        "name": "Carla Castellano",
+        "title": "Administrator"
+      },
+      "location": {
+        "address_raw": "980 W Michigan Ave\nSaline, MI 48176",
+        "administrator": "Dale Green",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Saline",
+        "name": "Bellhaven of Saline",
+        "name_key": "bellhaven of saline",
+        "phone": "(614) 868-2766",
+        "slug": "bellhaven-of-saline",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-saline",
+        "state": "MI",
+        "street": "980 W Michigan Ave",
+        "zip": "48176",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names a different administrator than the CRM contact with the Administrator title, and the website name appears under no title on this account: a different person, not a misspelling. The old contact is inactivated (never renamed) and a new contact is created."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "contact_id": "003Y58MBJL3PT132DB",
+        "op": "update_contact",
+        "set": {
+          "is_active": [
+            true,
+            false
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "001W5G121A7SMRP58M",
+          "email": "",
+          "is_active": true,
+          "name": "Lorna Sorensen",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "dbaf928c56988eaf",
+    "match": {
+      "account": {
+        "city": "Wooster",
+        "id": "001W5G121A7SMRP58M",
+        "lifetime_revenue": 25000,
+        "name": "Bellhaven of Wooster",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "2301 Cleveland Rd",
+        "zip": "44691"
+      },
+      "account_id": "001W5G121A7SMRP58M",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": {
+        "id": "003Y58MBJL3PT132DB",
+        "name": "Ray Amato",
+        "title": "Administrator"
+      },
+      "location": {
+        "address_raw": "2301 Cleveland Road\nWooster, OH 44691",
+        "administrator": "Lorna Sorensen",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Wooster",
+        "name": "Bellhaven of Wooster",
+        "name_key": "bellhaven of wooster",
+        "phone": "(517) 712-7557",
+        "slug": "bellhaven-of-wooster",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-wooster",
+        "state": "OH",
+        "street": "2301 Cleveland Road",
+        "zip": "44691",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names a different administrator than the CRM contact with the Administrator title, and the website name appears under no title on this account: a different person, not a misspelling. The old contact is inactivated (never renamed) and a new contact is created."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "account_id": "001U1750VLVJAGG1S5",
+          "email": "",
+          "is_active": true,
+          "name": "Phil Mabry",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "e8f1e37f44fdca1c",
+    "match": {
+      "account": {
+        "city": "Monroe",
+        "id": "001U1750VLVJAGG1S5",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Gardens of Monroe",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "750 Stewart Rd",
+        "zip": "48162"
+      },
+      "account_id": "001U1750VLVJAGG1S5",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": null,
+      "location": {
+        "address_raw": "750 Stewart Rd\nMonroe, MI 48162",
+        "administrator": "Phil Mabry",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Monroe",
+        "name": "Bellhaven Gardens of Monroe",
+        "name_key": "bellhaven gardens of monroe",
+        "phone": "(814) 412-2218",
+        "slug": "bellhaven-gardens-of-monroe",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-gardens-of-monroe",
+        "state": "MI",
+        "street": "750 Stewart Rd",
+        "zip": "48162",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names an administrator for this community; the CRM account has no contact with the Administrator title."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "contact_id": "003BZF8DCSQERDXUMT",
+        "op": "update_contact",
+        "set": {
+          "is_active": [
+            true,
+            false
+          ]
+        }
+      },
+      {
+        "fields": {
+          "account_id": "001LGFPBJY4N9MB6KL",
+          "email": "",
+          "is_active": true,
+          "name": "Tricia Fitch",
+          "phone": "",
+          "title": "Administrator"
+        },
+        "op": "create_contact"
+      }
+    ],
+    "id": "f6dcf85ef24d3eed",
+    "match": {
+      "account": {
+        "city": "Lima",
+        "id": "001LGFPBJY4N9MB6KL",
+        "lifetime_revenue": 47000,
+        "name": "Bellhaven Crossings of Lima",
+        "outstanding_ar": 0,
+        "parent_id": "001FJZYHR7MLFMNPLL",
+        "state": "OH",
+        "status": "Active",
+        "street": "3115 N Cole St",
+        "zip": "45801"
+      },
+      "account_id": "001LGFPBJY4N9MB6KL",
+      "band": "clear",
+      "comparison": {
+        "city": "match",
+        "name": "match",
+        "score": 10.0,
+        "state": "match",
+        "street": "match",
+        "zip": "match"
+      },
+      "contact": {
+        "id": "003BZF8DCSQERDXUMT",
+        "name": "Nadia Sandoval",
+        "title": "Administrator"
+      },
+      "location": {
+        "address_raw": "3115 N Cole St\nLima, OH 45801",
+        "administrator": "Tricia Fitch",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Lima",
+        "name": "Bellhaven Crossings of Lima",
+        "name_key": "bellhaven crossings of lima",
+        "phone": "(231) 539-3617",
+        "slug": "bellhaven-crossings-of-lima",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-crossings-of-lima",
+        "state": "OH",
+        "street": "3115 N Cole St",
+        "zip": "45801",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "needs_fix",
+    "rule_notes": [
+      "The website names a different administrator than the CRM contact with the Administrator title, and the website name appears under no title on this account: a different person, not a misspelling. The old contact is inactivated (never renamed) and a new contact is created."
+    ]
+  },
+  {
+    "actions": [
+      {
+        "account_id": "00116ETS45BL7DTQP7",
+        "op": "update",
+        "set": {
+          "note": [
+            "",
+            "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "0d2cae9bdb05c2c1",
+    "match": {
+      "account": {
+        "city": "Alliance",
+        "id": "00116ETS45BL7DTQP7",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven Care Center of Alliance",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "1785 Freshley Ave",
+        "zip": "44601"
+      },
+      "account_id": "00116ETS45BL7DTQP7",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": null
+    },
+    "problem": "not_on_website",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001SXSF4ELF0Z2LGDM",
+        "op": "update",
+        "set": {
+          "note": [
+            "",
+            "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "0e0501c20208f4d1",
+    "match": {
+      "account": {
+        "city": "Sandusky",
+        "id": "001SXSF4ELF0Z2LGDM",
+        "lifetime_revenue": 130000,
+        "name": "Bellhaven of Sandusky",
+        "outstanding_ar": 5200,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "2715 Columbus Ave",
+        "zip": "44870"
+      },
+      "account_id": "001SXSF4ELF0Z2LGDM",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": null
+    },
+    "problem": "not_on_website",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Carlisle",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Carlisle",
+          "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-carlisle) but had no CRM account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(260) 386-7765",
+          "state": "PA",
+          "status": "Active",
+          "street": "640 Walnut Bottom Rd",
+          "zip": "17015"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "4260ee8b37c9a90f",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "640 Walnut Bottom Rd\nCarlisle, PA 17015",
+        "administrator": "Ken Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Carlisle",
+        "name": "Bellhaven of Carlisle",
+        "name_key": "bellhaven of carlisle",
+        "phone": "(260) 386-7765",
+        "slug": "bellhaven-of-carlisle",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-carlisle",
+        "state": "PA",
+        "street": "640 Walnut Bottom Rd",
+        "zip": "17015",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Assisted Living",
+          "chow_current_account": null,
+          "city": "New Albany",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven at Union Square",
+          "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-union-square) but had no CRM account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(330) 519-9639",
+          "state": "OH",
+          "status": "Active",
+          "street": "118 Union Square Dr",
+          "zip": "43054"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "453f0fb1a896ae8e",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "118 Union Square Dr\nNew Albany, OH 43054",
+        "administrator": "Phil Holloway",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "New Albany",
+        "name": "Bellhaven at Union Square",
+        "name_key": "bellhaven at union square",
+        "phone": "(330) 519-9639",
+        "slug": "bellhaven-at-union-square",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-at-union-square",
+        "state": "OH",
+        "street": "118 Union Square Dr",
+        "zip": "43054",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Batavia",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Batavia",
+          "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-batavia) but had no CRM account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(231) 698-3092",
+          "state": "OH",
+          "status": "Active",
+          "street": "2000 Hospital Dr",
+          "zip": "45103"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "8f4012460e408441",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "2000 Hospital Dr\nBatavia, OH 45103",
+        "administrator": "Elaine Lindqvist",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Batavia",
+        "name": "Bellhaven of Batavia",
+        "name_key": "bellhaven of batavia",
+        "phone": "(231) 698-3092",
+        "slug": "bellhaven-of-batavia",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-batavia",
+        "state": "OH",
+        "street": "2000 Hospital Dr",
+        "zip": "45103",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "0016PVXH4B25HWR7QE",
+        "op": "update",
+        "set": {
+          "note": [
+            "",
+            "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "b1def37cf72f49d6",
+    "match": {
+      "account": {
+        "city": "Coldwater",
+        "id": "0016PVXH4B25HWR7QE",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Coldwater",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "90 N Michigan Ave",
+        "zip": "49036"
+      },
+      "account_id": "0016PVXH4B25HWR7QE",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": null
+    },
+    "problem": "not_on_website",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001NXP9X46CWEPSLSV",
+        "op": "update",
+        "set": {
+          "note": [
+            "",
+            "Inactivated by CRM cleanup: this account is under the Bellhaven parent but the facility is not listed on the Bellhaven website."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "b8aee24cd2cff2f9",
+    "match": {
+      "account": {
+        "city": "Ashtabula",
+        "id": "001NXP9X46CWEPSLSV",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Ashtabula",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "PO Box 517",
+        "zip": "44004"
+      },
+      "account_id": "001NXP9X46CWEPSLSV",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": null
+    },
+    "problem": "not_on_website",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Ashtabula",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Ashtabula",
+          "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-ashtabula) but had no CRM account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(260) 440-4975",
+          "state": "OH",
+          "status": "Active",
+          "street": "3156 W Prospect Rd",
+          "zip": "44004"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "c3d9c80d6610556c",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "3156 W Prospect Rd\nAshtabula, OH 44004",
+        "administrator": "Ned Green",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Ashtabula",
+        "name": "Bellhaven of Ashtabula",
+        "name_key": "bellhaven of ashtabula",
+        "phone": "(260) 440-4975",
+        "slug": "bellhaven-of-ashtabula",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-ashtabula",
+        "state": "OH",
+        "street": "3156 W Prospect Rd",
+        "zip": "44004",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Assisted Living",
+          "chow_current_account": null,
+          "city": "Hudson",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Amberly Manor",
+          "note": "Created by CRM cleanup: this community is listed on the Bellhaven website (https://analyst-assessment-production.up.railway.app/communities/amberly-manor) but had no CRM account.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(330) 228-4392",
+          "state": "OH",
+          "status": "Active",
+          "street": "4390 Darrow Rd",
+          "zip": "44236"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "dd1e19eaeb58edda",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "4390 Darrow Rd\nHudson, OH 44236",
+        "administrator": "Tom Trent",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Hudson",
+        "name": "Amberly Manor",
+        "name_key": "amberly manor",
+        "phone": "(330) 228-4392",
+        "slug": "amberly-manor",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/amberly-manor",
+        "state": "OH",
+        "street": "4390 Darrow Rd",
+        "zip": "44236",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001QU150PM4Z15UA71",
+        "op": "update",
+        "set": {
+          "duplicate_of_account": [
+            "",
+            "001EGU7BMJ942ZTRE6"
+          ],
+          "note": [
+            "",
+            "Marked duplicate of account 001EGU7BMJ942ZTRE6 (Bellhaven of Owosso) by CRM cleanup: same facility, same address. The surviving account carries the history; this copy is inactivated because the API has no merge or delete."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "28aba49e0837bd2c",
+    "match": {
+      "account": {
+        "city": "Owosso",
+        "id": "001QU150PM4Z15UA71",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Owosso",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "MI",
+        "status": "Active",
+        "street": "1120 West Main Street",
+        "zip": "48867"
+      },
+      "account_id": "001QU150PM4Z15UA71",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": "001EGU7BMJ942ZTRE6"
+    },
+    "problem": "duplicate",
+    "rule_notes": [
+      "the CRM holds two accounts for the same facility; the API has no merge/delete, so the losing copy is marked as a duplicate of the survivor and inactivated"
+    ]
+  }
+]

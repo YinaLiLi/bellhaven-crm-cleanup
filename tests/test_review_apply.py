@@ -37,19 +37,49 @@ def _build(tmp_path, client):
     return paths, summary, props
 
 
-def _by_kind(props, kind):
-    return [p for p in props if p["kind"] == kind]
+def _by_problem(props, tag):
+    return [p for p in props if p["problem"] == tag]
+
+
+def _field_fix(props):
+    return [p for p in _by_problem(props, "needs_fix")
+            if not any(a["op"] == "create" for a in p["actions"])
+            and "parent_id" not in _update_set(p)]
+
+
+def _chow(props):
+    return next(p for p in _by_problem(props, "needs_fix")
+                if any(a["op"] == "create" for a in p["actions"]))
+
+
+def _update_set(p):
+    merged = {}
+    for a in p["actions"]:
+        if a["op"] == "update":
+            merged.update(a["set"])
+    return merged
+
+
+def _create_fields(p):
+    for a in p["actions"]:
+        if a["op"] == "create":
+            return a["fields"]
+    return {}
+
+
+def _account_id(p):
+    return p["match"]["account_id"]
 
 
 def test_approve_update_fields_lands(mock_crm, tmp_path):
     client, golden, _ = mock_crm
     _, _, props = _build(tmp_path, client)
-    prop = _by_kind(props, "update_fields")[0]
-    before = client.get_account(prop["account_id"])
+    prop = _field_fix(props)[0]
+    before = client.get_account(_account_id(prop))
     result = apply_proposal(client, prop)
-    after = client.get_account(prop["account_id"])
+    after = client.get_account(_account_id(prop))
     assert "updated" in result
-    for field, (old, new) in prop["changes"].items():
+    for field, (old, new) in _update_set(prop).items():
         assert before[field] == old
         assert after[field] == new
 
@@ -58,14 +88,14 @@ def test_approve_create_and_chow_land(mock_crm, tmp_path):
     client, golden, _ = mock_crm
     _, _, props = _build(tmp_path, client)
 
-    create = _by_kind(props, "create")[0]
+    create = _by_problem(props, "missing_in_crm")[0]
     result = apply_proposal(client, create)
     created = result["created"]
     assert created["parent_id"] == golden["parent_account_id"]
-    assert created["name"] == create["create_fields"]["name"]
+    assert created["name"] == _create_fields(create)["name"]
 
-    chow = _by_kind(props, "chow")[0]
-    old_before = client.get_account(chow["account_id"])
+    chow = _chow(props)
+    old_before = client.get_account(_account_id(chow))
     result = apply_proposal(client, chow)
     new_acct, old_after = result["created"], result["patched"]
     # New account under the correct parent, carrying the facility.
@@ -81,7 +111,7 @@ def test_approve_create_and_chow_land(mock_crm, tmp_path):
 def test_double_apply_writes_once(mock_crm, tmp_path):
     client, _, _ = mock_crm
     _, _, props = _build(tmp_path, client)
-    prop = _by_kind(props, "inactivate")[0]
+    prop = _by_problem(props, "not_on_website")[0]
     first = apply_proposal(client, prop)
     second = apply_proposal(client, prop)
     assert "updated" in first
@@ -91,24 +121,24 @@ def test_double_apply_writes_once(mock_crm, tmp_path):
 def test_drift_aborts_without_writing(mock_crm, tmp_path):
     client, _, _ = mock_crm
     _, _, props = _build(tmp_path, client)
-    prop = _by_kind(props, "update_fields")[0]
-    field = next(iter(prop["changes"]))
+    prop = _field_fix(props)[0]
+    field = next(iter(_update_set(prop)))
     # A third value appears between proposal and approval.
-    client.update_account(prop["account_id"], {field: "DRIFTED"})
+    client.update_account(_account_id(prop), {field: "DRIFTED"})
     try:
         apply_proposal(client, prop)
         raise AssertionError("expected DriftError")
     except DriftError:
         pass
-    assert client.get_account(prop["account_id"])[field] == "DRIFTED"
+    assert client.get_account(_account_id(prop))[field] == "DRIFTED"
 
 
 def test_http_reject_writes_nothing_and_decision_sticks(
         mock_crm, tmp_path):
     client, _, _ = mock_crm
     paths, _, props = _build(tmp_path, client)
-    prop = _by_kind(props, "inactivate")[0]
-    before = client.get_account(prop["account_id"])
+    prop = _by_problem(props, "not_on_website")[0]
+    before = client.get_account(_account_id(prop))
 
     app = create_app(client=client,
                      proposals_path=paths["proposals_path"],
@@ -116,7 +146,7 @@ def test_http_reject_writes_nothing_and_decision_sticks(
     http = app.test_client()
     resp = http.post(f"/decide/{prop['id']}/rejected")
     assert resp.status_code == 302
-    assert client.get_account(prop["account_id"]) == before
+    assert client.get_account(_account_id(prop)) == before
     loaded = decisions_mod.load_decisions(paths["decisions_path"])
     assert loaded[prop["id"]]["decision"] == "rejected"
 
@@ -129,7 +159,7 @@ def test_http_reject_writes_nothing_and_decision_sticks(
 def test_http_approve_writes_and_records(mock_crm, tmp_path):
     client, _, _ = mock_crm
     paths, _, props = _build(tmp_path, client)
-    prop = _by_kind(props, "update_fields")[0]
+    prop = _field_fix(props)[0]
 
     app = create_app(client=client,
                      proposals_path=paths["proposals_path"],
@@ -138,8 +168,78 @@ def test_http_approve_writes_and_records(mock_crm, tmp_path):
     assert http.get("/").status_code == 200
     resp = http.post(f"/decide/{prop['id']}/approved")
     assert resp.status_code == 302
-    after = client.get_account(prop["account_id"])
-    for field, (_old, new) in prop["changes"].items():
+    after = client.get_account(_account_id(prop))
+    for field, (_old, new) in _update_set(prop).items():
         assert after[field] == new
     loaded = decisions_mod.load_decisions(paths["decisions_path"])
     assert loaded[prop["id"]]["applied"] is True
+
+
+def test_apply_contact_update_and_create(mock_crm):
+    client, golden, _ = mock_crm
+    target = client.list_contacts()[0]
+    replace = {
+        "id": "contact-replace", "problem": "needs_fix",
+        "match": {"account_id": target["account_id"]},
+        "actions": [
+            {"op": "update_contact",
+             "contact_id": target["contact_id"],
+             "set": {"is_active": [True, False]}},
+            {"op": "create_contact", "fields": {
+                "account_id": target["account_id"], "name": "New Name",
+                "title": "Administrator", "email": "", "phone": "",
+                "is_active": True}}],
+        "rule_notes": []}
+    apply_proposal(client, replace)
+    assert client.get_contact(target["contact_id"])["is_active"] is False
+    apply_proposal(client, replace)  # idempotent: still one New Name
+    made = [c for c in client.list_contacts(
+        account_id=target["account_id"]) if c["name"] == "New Name"]
+    assert len(made) == 1
+
+    create = {
+        "id": "contact-create", "problem": "needs_fix",
+        "match": {"account_id": "sunrise-hq"},
+        "actions": [{"op": "create_contact", "fields": {
+            "account_id": "sunrise-hq", "name": "Ada Admin",
+            "title": "Administrator", "email": "", "phone": "",
+            "is_active": True}}],
+        "rule_notes": []}
+    apply_proposal(client, create)
+    apply_proposal(client, create)  # idempotent: still exactly one
+    made = [c for c in client.list_contacts(account_id="sunrise-hq")
+            if c["name"] == "Ada Admin"]
+    assert len(made) == 1
+
+
+def test_chow_apply_creates_the_contact_on_the_new_account(mock_crm):
+    client, _golden, _accounts = mock_crm
+    accounts = client.list_accounts()
+    old = next(a for a in accounts if a.get("lifetime_revenue"))
+    new_fields = {
+        "name": "Brand New Facility", "street": "1 New Way",
+        "city": "Nowhere", "state": "OH", "zip": "44000",
+        "parent_id": old["parent_id"], "status": "Active",
+        "lifetime_revenue": 0, "outstanding_ar": 0}
+    proposal = {
+        "id": "chow-with-contact", "problem": "needs_fix",
+        "match": {"account_id": old["id"],
+                  "account": {"parent_id": old["parent_id"]}},
+        "actions": [
+            {"op": "create", "fields": new_fields},
+            {"op": "update", "account_id": old["id"],
+             "set": {"chow_current_account": [
+                 old.get("chow_current_account"), "$created"]}},
+            {"op": "create_contact", "fields": {
+                "account_id": "$created", "name": "New Admin",
+                "title": "Administrator", "email": "", "phone": "",
+                "is_active": True}}],
+        "rule_notes": []}
+    apply_proposal(client, proposal)
+    created = next(a for a in client.list_accounts()
+                   if a["name"] == "Brand New Facility")
+    contacts = client.list_contacts(account_id=created["id"])
+    assert [c["name"] for c in contacts] == ["New Admin"]
+    apply_proposal(client, proposal)  # idempotent: still one contact
+    contacts = client.list_contacts(account_id=created["id"])
+    assert len(contacts) == 1
