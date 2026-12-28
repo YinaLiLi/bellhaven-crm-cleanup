@@ -281,3 +281,56 @@ def test_inactive_account_on_website_is_reactivated():
     assert [c["class"] for c in classified] == ["matched_clean"]
     assert _problems(props) == ["needs_fix"]
     assert _update_set(props[0]) == {"status": ["Inactive", "Active"]}
+
+
+def test_active_wins_over_identical_inactive():
+    """Two records for one facility, one Inactive (smaller id) and
+    one Active: the Active one is the current account. The Inactive
+    one must never be reactivated at its expense, and the Active one
+    must never be proposed as the duplicate."""
+    classified, props = _run(
+        [_loc()],
+        [_acct(id="acct-a", status="Inactive"),
+         _acct(id="acct-b", status="Active"),
+         prepare_account(PARENT)])
+    for p in props:
+        sets = _update_set(p)
+        assert sets.get("status") != ["Inactive", "Active"]
+        assert not (p["match"].get("account_id") == "acct-b"
+                    and p["problem"] == "duplicate")
+
+
+def test_marked_duplicate_never_competes():
+    """An account already marked duplicate_of the Active record is
+    history: it is not reactivated, and the Active record is not
+    proposed as ITS duplicate (no reference cycle)."""
+    classified, props = _run(
+        [_loc()],
+        [_acct(id="acct-a", status="Inactive",
+               duplicate_of_account="acct-b"),
+         _acct(id="acct-b", status="Active"),
+         prepare_account(PARENT)])
+    assert props == []
+
+
+def test_completed_chow_is_stable_on_rerun():
+    """After a CHOW completes, a rerun proposes nothing: the old
+    account (chow link set) is preserved history, and the new
+    account it points at matches the website location."""
+    other = _acct(id="sunrise-hq", name="Sunrise Senior Living",
+                  parent_id=None)
+    old = _acct(id="acct-a", parent_id="sunrise-hq",
+                lifetime_revenue=100, outstanding_ar=3,
+                chow_current_account="acct-b")
+    new = _acct(id="acct-b", status="Active")
+    classified, props = _run(
+        [_loc()], [old, new, prepare_account(PARENT), other])
+    assert props == []
+
+
+def test_missing_parent_aborts_matching():
+    """Without the Bellhaven parent in the snapshot, matching stops
+    instead of proposing parent_id -> None changes."""
+    import pytest
+    with pytest.raises(ValueError):
+        matcher.match([_loc()], [_acct(parent_id="sunrise-hq")])

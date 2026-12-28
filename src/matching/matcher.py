@@ -45,6 +45,12 @@ detection INSIDE the CRM - accounts sharing a street, a ZIP and a
 parent - which
 outputs duplicate-marking proposals, never merges.
 
+Ties between equally good candidates are broken by the account's
+business standing, never by account id: the current account of a
+completed CHOW first, then Active accounts, then Inactive ones.
+Accounts that are already history - marked as a duplicate, or the
+preserved old account of a completed CHOW - do not compete at all.
+
 A location name does not always start with "Bellhaven" (e.g.
 "Amberly Manor", "The Arbors at Bellhaven - Dayton"), so name
 matching never assumes the prefix.
@@ -185,23 +191,55 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
     `locations` and `accounts` are PREPARED records (see prepare.py).
     """
     parent_id = find_parent_id(accounts)
+    if parent_id is None:
+        # Without the Bellhaven parent there is no standard to judge
+        # parent correctness against and no destination to propose;
+        # continuing would generate parent_id -> None proposals.
+        raise ValueError(
+            "Bellhaven parent account %s is not in the snapshot; "
+            "aborting instead of proposing against a missing parent"
+            % PARENT_ACCOUNT_ID)
     by_id = {a["id"]: a for a in accounts}
+
+    # Accounts that are history, not current records, never compete
+    # for a website location: an account already marked as a
+    # duplicate (duplicate_of_account set) and an account whose CHOW
+    # already completed (chow_current_account set) are preserved
+    # exactly as they are. Letting one compete could reactivate a
+    # known duplicate or re-run a completed CHOW.
+    def _is_history(a: dict) -> bool:
+        return bool(a.get("duplicate_of_account")
+                    or a.get("chow_current_account"))
+
+    # The account a completed CHOW points at is the facility's
+    # current account: it wins ties over every other candidate.
+    chow_targets = {a["chow_current_account"] for a in accounts
+                    if a.get("chow_current_account")}
+
+    def _rank(a: dict) -> int:
+        if a["id"] in chow_targets:
+            return 0            # current CHOW account
+        return 1 if a.get("status") == "Active" else 2
 
     # 1. Compare every pair; keep the candidates.
     pairs = []
     for loc in locations:
         for acct in accounts:
-            if acct["id"] == parent_id:
+            if acct["id"] == parent_id or _is_history(acct):
                 continue
             cmp = compare_fields(loc, acct)
             if _is_candidate(cmp):
-                pairs.append((cmp["score"], loc["slug"], acct["id"], cmp))
+                pairs.append((cmp["score"], _rank(acct), loc["slug"],
+                              acct["id"], cmp))
 
-    # 2. Greedy 1-to-1 assignment, best pairs first.
-    pairs.sort(key=lambda p: (-p[0], p[1], p[2]))
+    # 2. Greedy 1-to-1 assignment, best pairs first. Score orders
+    #    the evidence; on a tie the account's business standing
+    #    decides (CHOW current account, then Active, then Inactive),
+    #    never the raw account id.
+    pairs.sort(key=lambda p: (-p[0], p[1], p[2], p[3]))
     assigned_loc: dict[str, tuple[dict, dict]] = {}
     assigned_acct: set[str] = set()
-    for _score, slug, acct_id, cmp in pairs:
+    for _score, _rk, slug, acct_id, cmp in pairs:
         if slug in assigned_loc or acct_id in assigned_acct:
             continue
         assigned_loc[slug] = (by_id[acct_id], cmp)
@@ -215,7 +253,8 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
     #    preserved), and marking one as a duplicate would be wrong.
     groups: dict[tuple, list[dict]] = {}
     for acct in accounts:
-        if acct["id"] == parent_id or not acct.get("parent_id"):
+        if acct["id"] == parent_id or not acct.get("parent_id") \
+                or _is_history(acct):
             continue
         key = (street_key(acct["street"]), acct["zip"],
                acct.get("parent_id"))
@@ -260,6 +299,8 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
     for acct in accounts:
         if acct["id"] == parent_id or acct["id"] in assigned_acct:
             continue
+        if _is_history(acct):
+            continue            # preserved history: no new proposals
         if acct["id"] in loser_of:
             classified.append({
                 "class": "duplicate", "location": None, "account": acct,
