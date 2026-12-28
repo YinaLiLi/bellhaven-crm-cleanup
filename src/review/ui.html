@@ -9,7 +9,9 @@
   .topbar { background: #1f3a5f; color: #fff; display: flex; align-items: center;
     padding: 12px 22px; }
   .topbar .logo { font-weight: 700; font-size: 17px; }
-  .resetbtn { margin-left: auto; background: transparent; color: #fff;
+  .adminuser { margin-left: auto; font-size: 13px;
+    color: rgba(255,255,255,.85); }
+  .resetbtn { margin-left: 12px; background: transparent; color: #fff;
     border: 1px solid rgba(255,255,255,.55); border-radius: 6px;
     padding: 5px 12px; font-size: 13px; cursor: pointer; }
   .topbar .pill { background: rgba(255,255,255,.18); color: #dbe7f5;
@@ -145,6 +147,7 @@
   .source a { color: #2563eb; }
 </style></head><body>
 <div class="topbar"><span class="logo">CRM Review System</span>
+<span class="adminuser">Admin 01</span>
 <button class="resetbtn" onclick="doReset()">Reset CRM</button></div>
 <div class="wrap" id="app"></div>
 <script>
