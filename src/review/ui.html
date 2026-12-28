@@ -319,13 +319,10 @@ function renderDetail(st) {
     const ks = KEY_ORDER.filter(k => k in i.changes);
     if (ks.length) firstKey[i.id] = ks[0];
   }
-  // one undecided action on this page: no buttons on the item
-  // itself - the rail's single tick/cross decides it
-  const single = pendingItems(st).length === 1;
   function val(key, plain) {
     const o = owner[key];
     if (o && !decided[o.id]) {
-      const btns = key === "chow" || key !== firstKey[o.id] || single ? ""
+      const btns = key === "chow" || key !== firstKey[o.id] ? ""
         : `<button class="ok" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','approved')">&#10003;</button> ` +
           `<button class="no" onmouseover="hl('${o.id}',true)" onmouseout="hl('${o.id}',false)" onclick="decide('${o.id}','rejected')">&#10007;</button>`;
       return `${plain}<span class="arrow">&rarr;</span>` +
@@ -351,7 +348,7 @@ function renderDetail(st) {
   let titleHtml = esc(st.display_name);
   if (titleChange && !decided[titleChange.id]) {
     titleHtml += `<span class="arrow">&rarr;</span><span class="newname" data-box="${titleChange.id}">${esc(titleChange.changes.title)}</span>` +
-      (single ? "" : ` <button class="ok" onmouseover="hl('${titleChange.id}',true)" onmouseout="hl('${titleChange.id}',false)" onclick="decide('${titleChange.id}','approved')">&#10003;</button> ` +
+      (` <button class="ok" onmouseover="hl('${titleChange.id}',true)" onmouseout="hl('${titleChange.id}',false)" onclick="decide('${titleChange.id}','approved')">&#10003;</button> ` +
       `<button class="no" onmouseover="hl('${titleChange.id}',true)" onmouseout="hl('${titleChange.id}',false)" onclick="decide('${titleChange.id}','rejected')">&#10007;</button>`);
   } else if (titleChange && decided[titleChange.id] === "approved") {
     titleHtml = `${esc(titleChange.changes.title)} <span class="statepill approved">Approved</span>`;
@@ -387,7 +384,6 @@ function renderDetail(st) {
     <div class="titlebar"><h1 style="font-size:22px">${esc(nc.name)}</h1>
       <span class="tag new" style="margin-top:6px">New account</span>
       ${d ? `<span class="statepill approved" style="margin-left:auto">Approved</span>`
-          : single ? ""
           : `<span style="margin-left:auto"><button class="ok" onmouseover="hl('${chowItem.id}',true)" onmouseout="hl('${chowItem.id}',false)" onclick="decide('${chowItem.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${chowItem.id}',true)" onmouseout="hl('${chowItem.id}',false)" onclick="decide('${chowItem.id}','rejected')">&#10007;</button></span>`}
     </div>
     <div class="acctid">New account - created if approved</div>
@@ -417,8 +413,7 @@ function renderDetail(st) {
   const railBtns = pendN === 0
     ? `<span class="statepill ${storeState(st) === "approved" ? "approved" : "rejected"}">${storeState(st) === "approved" ? "Approved" : "Rejected"}</span>`
     : pendN === 1
-      ? `<button class="okb" onclick="decide('${pendingItems(st)[0].id}','approved')">&#10003;</button>
-         <button class="nob" onclick="decide('${pendingItems(st)[0].id}','rejected')">&#10007;</button>`
+      ? ""
       : `<button class="okb" onclick="decideAll('approved')">&#10003; All</button>
          <button class="nob" onclick="decideAll('rejected')">&#10007; All</button>`;
   const cAdd = st.items.find(i => i.contact && i.title.startsWith("Add"));
@@ -444,7 +439,7 @@ function renderDetail(st) {
       if (!decided[cAdd.id])
         rows += `<tr class="newrow" data-box="${cAdd.id}"><td>${esc(cAdd.contact_new)}</td><td>Administrator</td>
     <td>&mdash;</td><td>&mdash;</td>
-    <td><span class="pill">Active</span>${single ? "" : ` <button class="ok" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','rejected')">&#10007;</button>`}</td></tr>`;
+    <td><span class="pill">Active</span>${` <button class="ok" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cAdd.id}',true)" onmouseout="hl('${cAdd.id}',false)" onclick="decide('${cAdd.id}','rejected')">&#10007;</button>`}</td></tr>`;
       else
         rows += `<tr><td>${esc(cAdd.contact_new)} <span class="statepill approved">Approved</span></td><td>Administrator</td>
     <td>&mdash;</td><td>&mdash;</td>
@@ -454,7 +449,7 @@ function renderDetail(st) {
       if (!repOk)
         rows += `<tr class="newrow" data-box="${cRep.id}"><td>${esc(cRep.contact_new)}</td><td>Administrator</td>
     <td>&mdash;</td><td>&mdash;</td>
-    <td><span class="pill">Active</span>${single ? "" : ` <button class="ok" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','rejected')">&#10007;</button>`}</td></tr>`;
+    <td><span class="pill">Active</span>${` <button class="ok" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','approved')">&#10003;</button> <button class="no" onmouseover="hl('${cRep.id}',true)" onmouseout="hl('${cRep.id}',false)" onclick="decide('${cRep.id}','rejected')">&#10007;</button>`}</td></tr>`;
       else
         rows += `<tr><td>${esc(cRep.contact_new)} <span class="statepill approved">Approved</span></td><td>Administrator</td>
     <td>&mdash;</td><td>&mdash;</td>
@@ -466,7 +461,6 @@ function renderDetail(st) {
     <th>PHONE</th><th>STATUS</th></tr>${rows}</table>`;
   }
   for (const i of st.items) {
-    if (i.id.startsWith("match-")) continue;  // rail buttons decide it
     if (i.chow_card && decided[i.id] !== "rejected") continue;
     if (Object.keys(i.changes).length) continue;  // shown as red boxes
     if (i.contact && i.title.startsWith("Add")
@@ -479,7 +473,6 @@ function renderDetail(st) {
     h += `<div class="item"><div><div class="t">${esc(i.title)}</div>
       ${i.notes ? `<div class="n">${esc(i.notes)}</div>` : ""}</div><div class="sp"></div>
       ${d ? `<span class="statepill ${d}">${d === "approved" ? "Approved" : "Rejected"}</span>`
-          : single ? ""
           : `<button class="ok"${hov} onclick="decide('${i.id}','approved')">&#10003;</button>
              <button class="no"${hov} onclick="decide('${i.id}','rejected')">&#10007;</button>`}
       </div>`;
