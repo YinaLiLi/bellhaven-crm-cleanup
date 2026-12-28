@@ -232,7 +232,7 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
                        loc, acct, raw, loc_raw)
         st["items"].append({"id": "match-" + acct["id"],
                             "title": "Confirm this match", "changes": {},
-                            "notes": "All five fields agree with the website."})
+                            "notes": ""})
 
     for _st in stores.values():
         if _st["tag"] == "match" and any(
