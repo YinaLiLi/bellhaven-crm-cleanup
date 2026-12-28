@@ -56,7 +56,6 @@ stage exists.
 
 from __future__ import annotations
 
-from collections import Counter
 
 from . import rules
 from .normalize import edit_distance, name_key, street_key
@@ -74,26 +73,24 @@ _POINTS = {
 }
 
 
-def find_parent_id(accounts: list[dict]) -> str | None:
-    """Identify the Bellhaven parent account.
+# This cleanup serves one client, and the brief names it: Bellhaven.
+# Its HQ account is a known record, not something to discover by
+# searching names - the id is a constant. (Test fixtures and the
+# mock CRM use the same constant, so every dataset agrees on it.)
+PARENT_ACCOUNT_ID = "0015QAPLGS3FVYEEEM"
 
-    Among accounts with no parent themselves, the one carrying the
-    company name wins - the cleanup is Bellhaven's, so its HQ record
-    is the parent every facility should hang under. The number of
-    children is only a tie-break: a wrong-parent problem can leave
-    another operator holding more Bellhaven facilities than
-    Bellhaven itself does, so child count alone would pick the
-    wrong root.
+
+def find_parent_id(accounts: list[dict]) -> str | None:
+    """Return the Bellhaven parent account id.
+
+    Hardcoded on purpose: the parent every Bellhaven facility should
+    hang under is PARENT_ACCOUNT_ID. If that account is absent from
+    the snapshot the dataset is not the Bellhaven CRM this tool was
+    built for, and matching must not guess a substitute.
     """
-    children = Counter(a.get("parent_id") for a in accounts
-                       if a.get("parent_id"))
-    roots = [a for a in accounts if not a.get("parent_id")]
-    if not roots:
-        return None
-    best = max(roots, key=lambda a: (
-        "bellhaven" in (a.get("name_key") or ""),
-        children.get(a["id"], 0)))
-    return best["id"]
+    if any(a["id"] == PARENT_ACCOUNT_ID for a in accounts):
+        return PARENT_ACCOUNT_ID
+    return None
 
 
 def _tokens(key: str | None) -> set[str]:

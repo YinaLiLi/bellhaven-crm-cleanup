@@ -47,7 +47,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.matching.normalize import name_key, street_key  # noqa: E402
 from src.scraper import config  # noqa: E402
 
-PARENT_ID = "bellhaven-hq"
+from src.matching.matcher import PARENT_ACCOUNT_ID
+PARENT_ID = PARENT_ACCOUNT_ID
 OTHER_PARENTS = ("sunrise-hq", "carefirst-hq")
 DB_PATH = config.DATA_DIR / "mock_crm_db.json"
 GOLDEN_PATH = config.DATA_DIR / "mock_golden.json"

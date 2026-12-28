@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.matching import matcher, proposals as proposals_mod  # noqa: E402
 from src.matching.prepare import prepare_account, prepare_location  # noqa: E402
 
-PARENT = {"id": "bellhaven-hq", "name": "Bellhaven Senior Living",
+PARENT = {"id": matcher.PARENT_ACCOUNT_ID, "name": "Bellhaven Senior Living",
           "street": "400 Bellhaven Way", "city": "Columbus",
           "state": "OH", "zip": "43215", "parent_id": None,
           "status": "Active", "note": "", "lifetime_revenue": 0,
@@ -36,7 +36,7 @@ def _loc(raw=LOC_RAW):
 def _acct(**overrides):
     base = {"id": "acct-1", "name": "Bellhaven of Maplewood",
             "street": "210 Orchard Lane", "city": "Maplewood",
-            "state": "OH", "zip": "44280", "parent_id": "bellhaven-hq",
+            "state": "OH", "zip": "44280", "parent_id": matcher.PARENT_ACCOUNT_ID,
             "status": "Active", "note": "", "lifetime_revenue": 0,
             "outstanding_ar": 0, "duplicate_of_account": None,
             "chow_current_account": None}
@@ -92,7 +92,7 @@ def test_wrong_parent_without_billing_history_repairs_directly():
     # A direct re-parent is a single update of parent_id - no create.
     assert [a["op"] for a in props[0]["actions"]] == ["update"]
     assert _update_set(props[0])["parent_id"] == [
-        "sunrise-hq", "bellhaven-hq"]
+        "sunrise-hq", matcher.PARENT_ACCOUNT_ID]
 
 
 def test_wrong_parent_with_revenue_and_ar_uses_chow():
@@ -107,7 +107,7 @@ def test_wrong_parent_with_revenue_and_ar_uses_chow():
     # correct parent, then link the old account to it. The old
     # account's parent_id is never an update target.
     assert [a["op"] for a in props[0]["actions"]] == ["create", "update"]
-    assert _create_fields(props[0])["parent_id"] == "bellhaven-hq"
+    assert _create_fields(props[0])["parent_id"] == matcher.PARENT_ACCOUNT_ID
     assert _create_fields(props[0])["name"] == "Bellhaven of Maplewood"
     link = _update_set(props[0])
     assert set(link) == {"chow_current_account"}
@@ -130,7 +130,7 @@ def test_field_fix_and_parent_fix_are_separate_proposals():
 def test_location_without_account_is_a_create():
     _, props = _run([_loc()], [prepare_account(PARENT)])
     assert _problems(props) == ["missing_in_crm"]
-    assert _create_fields(props[0])["parent_id"] == "bellhaven-hq"
+    assert _create_fields(props[0])["parent_id"] == matcher.PARENT_ACCOUNT_ID
     assert _create_fields(props[0])["zip"] == "44280"
 
 
