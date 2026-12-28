@@ -346,3 +346,25 @@ def test_same_address_different_name_is_not_a_duplicate():
          _acct(id="acct-2", name="Maplewood Care Annex"),
          prepare_account(PARENT)])
     assert all(p["problem"] != "duplicate" for p in props)
+
+
+def test_billing_copy_survives_duplicate_over_website_match():
+    """Duplicate survival: an account with revenue AND outstanding
+    AR outranks the copy the website matched. The website-matched
+    copy is the one proposed as the duplicate."""
+    copy = _acct(id="acct-2", lifetime_revenue=100, outstanding_ar=5)
+    _, props = _run([_loc()], [_acct(), copy, prepare_account(PARENT)])
+    assert _problems(props) == ["duplicate"]
+    assert props[0]["match"]["account_id"] == "acct-1"
+    assert _update_set(props[0])["duplicate_of_account"] == [None, "acct-2"]
+
+
+def test_two_billing_copies_are_flagged_not_inactivated():
+    """Two duplicate copies BOTH carrying revenue and outstanding AR
+    cannot be decided automatically: no duplicate proposal, no
+    inactivation - each is flagged needs_review with no actions."""
+    a = _acct(lifetime_revenue=100, outstanding_ar=5)
+    b = _acct(id="acct-2", lifetime_revenue=200, outstanding_ar=9)
+    _, props = _run([_loc()], [a, b, prepare_account(PARENT)])
+    assert _problems(props) == ["needs_review", "needs_review"]
+    assert all(p["actions"] == [] for p in props)

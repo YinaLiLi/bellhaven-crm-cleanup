@@ -130,7 +130,7 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
         m = p["match"]
         loc, acct = m.get("location"), m.get("account")
         prob = p["problem"]
-        if all(a["op"] in ("create_contact", "update_contact")
+        if p["actions"] and all(a["op"] in ("create_contact", "update_contact")
                for a in p["actions"]):
             raw = raw_by_id[m["account_id"]]
             loc_raw = loc_by_slug.get(loc["slug"]) if loc else None
@@ -226,6 +226,15 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
                                 "title": f"Duplicate of {surv} ({m.get('survivor_id')}) - mark as duplicate and set Inactive",
                                 "changes": changes_of(p, None),
                                 "notes": ""})
+        elif prob == "needs_review":
+            raw = raw_by_id[m["account_id"]]
+            loc_raw = loc_by_slug.get(loc["slug"]) if loc else None
+            st = get_store("acct-" + m["account_id"], "issues", acct["name"],
+                           loc, acct, raw, loc_raw)
+            st["items"].append({"id": p["id"],
+                                "title": "Needs manual review",
+                                "changes": {},
+                                "notes": " ".join(p.get("rule_notes") or [])})
 
     for c in classified:
         if c["class"] != "matched_clean":

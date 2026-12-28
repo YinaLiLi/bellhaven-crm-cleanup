@@ -274,6 +274,8 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         if key[0] and key[1]:
             groups.setdefault(key, []).append(acct)
     loser_of: dict[str, dict] = {}   # loser id -> survivor account
+    survivor_ids: set[str] = set()   # accounts that won a cluster
+    review_ids: set[str] = set()     # duplicate conflicts: human call
     for group in groups.values():
         if len(group) < 2:
             continue
@@ -292,7 +294,20 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
         for cluster in clusters:
             if len(cluster) < 2:
                 continue
-            survivor = _pick_survivor(cluster, assigned_acct)
+            # Billing decides survival before the website match does:
+            # an account carrying revenue AND outstanding AR holds
+            # financial history that must not be stranded on an
+            # inactivated record. Exactly one such account survives,
+            # even if the website matched the other copy. Two or
+            # more is a genuine conflict - flag the whole cluster
+            # for manual review and propose nothing for any of them.
+            billing = [a for a in cluster if rules.needs_chow(a)]
+            if len(billing) >= 2:
+                review_ids.update(a["id"] for a in cluster)
+                continue
+            survivor = billing[0] if billing else _pick_survivor(
+                cluster, assigned_acct)
+            survivor_ids.add(survivor["id"])
             for acct in cluster:
                 if acct["id"] != survivor["id"]:
                     loser_of[acct["id"]] = survivor
@@ -308,6 +323,27 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
                 "parent_id": parent_id})
             continue
         acct, cmp = got
+        if acct["id"] in loser_of:
+            # The website matched this copy, but the duplicate
+            # survivor is the other copy (it carries the billing
+            # history). The facility is covered by the survivor;
+            # this copy is proposed as the duplicate.
+            classified.append({
+                "class": "duplicate", "location": loc, "account": acct,
+                "comparison": cmp, "band": _band(cmp),
+                "parent_id": parent_id,
+                "survivor": loser_of[acct["id"]]})
+            continue
+        if acct["id"] in review_ids:
+            # The matched account sits in a duplicate cluster whose
+            # survivor cannot be decided automatically (two copies
+            # carry billing history). Freeze it: no field, parent or
+            # contact proposals until a human decides.
+            classified.append({
+                "class": "needs_review", "location": loc,
+                "account": acct, "comparison": cmp,
+                "band": _band(cmp), "parent_id": parent_id})
+            continue
         entry = {
             "location": loc, "account": acct, "comparison": cmp,
             "band": _band(cmp), "parent_id": parent_id,
@@ -327,6 +363,16 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
             continue
         if _is_history(acct):
             continue            # preserved history: no new proposals
+        if acct["id"] in review_ids:
+            classified.append({
+                "class": "needs_review", "location": None,
+                "account": acct, "comparison": None, "band": None,
+                "parent_id": parent_id})
+            continue
+        if acct["id"] in survivor_ids:
+            continue            # the surviving copy: it IS the
+                                # facility's account, never a
+                                # not-on-website candidate
         if acct["id"] in loser_of:
             classified.append({
                 "class": "duplicate", "location": None, "account": acct,
@@ -346,11 +392,14 @@ def match(locations: list[dict], accounts: list[dict]) -> list[dict]:
 
 
 def _pick_survivor(group: list[dict], assigned_acct: set[str]) -> dict:
-    """Which copy of a duplicated facility survives.
+    """Fallback survivor choice for a duplicated facility.
 
-    The copy the matcher assigned to the website location wins - it
-    is the one whose fields agree with the source of truth. Failing
-    that, the copy carrying billing history (revenue or AR) wins,
+    The caller decides the billing-critical cases first (an account
+    with revenue AND outstanding AR survives over the website match;
+    two such accounts go to manual review instead). Here, the copy
+    the matcher assigned to the website location wins - it is the
+    one whose fields agree with the source of truth. Failing that,
+    the copy carrying any billing history (revenue or AR) wins,
     because that history must not be stranded on an inactivated
     account. Failing both, the lowest id - a deterministic tie-break.
     """

@@ -14,12 +14,17 @@ website. Field fixes and parent fixes are separate proposals, so
 the reviewer can approve one and reject the other.
 
 **Judgment calls, per the brief's rules.** Duplicates: two accounts
-are duplicates only when street, ZIP *and parent* all agree - the
-same address under two different parents is a parent-move residue,
-not a duplicate (this also keeps a re-run from flagging the
-old + new pair a CHOW leaves behind). The loser gets
-duplicate_of_account set and is inactivated, since the API has no
-merge or delete. CHOW is implemented exactly as the SOP states: the
+are duplicates only when name, street, ZIP *and parent* all agree -
+the same address under two different parents is a parent-move
+residue, not a duplicate (this also keeps a re-run from flagging
+the old + new pair a CHOW leaves behind), and two different
+facilities sharing one address are not duplicates either. The
+loser gets duplicate_of_account set and is inactivated, since the
+API has no merge or delete. Which copy survives is a billing
+decision before it is a matching one: a copy carrying revenue AND
+outstanding AR survives even if the website matched the other
+copy, and if two copies both carry billing, neither is touched -
+the pair is flagged in the queue for manual review instead. CHOW is implemented exactly as the SOP states: the
 old account is left exactly as it is (revenue and AR stay on it; the
 replacement starts at 0), a new account is created from the
 website's current data under Bellhaven, and the old account links

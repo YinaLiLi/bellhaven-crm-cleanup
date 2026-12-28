@@ -27,6 +27,12 @@ questions:
                                   parent (same address under a
                                   different parent is a parent move,
                                   not a duplicate)
+                  needs_review    a duplicate cluster whose survivor
+                                  cannot be decided automatically
+                                  (two copies both carry revenue and
+                                  outstanding AR); the proposal has
+                                  no actions and exists only to flag
+                                  the conflict for a human
     actions   WHAT to do about it: an ordered list of the only two
               operations the CRM supports -
                   {"op": "create", "fields": {...}}
@@ -64,8 +70,8 @@ import json
 
 from . import rules
 
-_RISK = {"needs_fix": 0, "missing_in_crm": 1, "not_on_website": 1,
-         "duplicate": 2}
+_RISK = {"needs_fix": 0, "needs_review": 0, "missing_in_crm": 1,
+         "not_on_website": 1, "duplicate": 2}
 
 CREATED_REF = "$created"
 
@@ -287,6 +293,19 @@ def build_proposals(classified: list[dict],
                      field: [acct["raw"].get(field), value]
                      for field, value in plan["patch"].items()})],
                  [plan["reason"]])
+
+        elif cls == "needs_review":
+            # A duplicate cluster whose survivor cannot be decided
+            # automatically: two copies both carry revenue and
+            # outstanding AR. The proposal carries NO actions - it
+            # exists so the conflict is visible in the review queue
+            # and a human decides. Approving or rejecting it writes
+            # nothing; the decision is simply recorded.
+            emit(entry, "needs_review", [],
+                 ["Two CRM accounts for this facility both carry "
+                  "revenue and outstanding AR, so neither may be "
+                  "inactivated automatically. Flagged for manual "
+                  "review; no change is proposed."])
 
     if contacts is not None:
         for entry in classified:
