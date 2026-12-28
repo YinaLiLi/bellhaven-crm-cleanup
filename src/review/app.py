@@ -106,8 +106,15 @@ def apply_proposal(client: CRMClient, proposal: dict) -> dict:
                 current_old = client.get_account(old_id)
                 last_current = current_old
                 if current_old.get("chow_current_account"):
-                    return {"already_applied": True,
-                            "account": current_old}
+                    # A previous run created the replacement and set
+                    # the link, but may have stopped before the later
+                    # actions (e.g. the new account's contact). Resolve
+                    # the replacement and fall through: the remaining
+                    # actions are idempotent, so they still run and
+                    # verify instead of being skipped.
+                    created = client.get_account(
+                        current_old["chow_current_account"])
+                    continue
                 snap = proposal["match"].get("account") or {}
                 if snap.get("parent_id") is not None \
                         and current_old.get("parent_id") \
@@ -122,9 +129,15 @@ def apply_proposal(client: CRMClient, proposal: dict) -> dict:
                 q=fields["name"], zip=fields["zip"])
             found = None
             for acct in existing:
+                # Only an Active account counts as "already created".
+                # An Inactive namesake (e.g. a leftover a reset
+                # inactivated) must not be silently reused: the
+                # proposal would report success while the store
+                # stays Inactive.
                 if acct.get("name") == fields["name"] \
                         and acct.get("street") == fields["street"] \
-                        and acct.get("parent_id") == fields["parent_id"]:
+                        and acct.get("parent_id") == fields["parent_id"] \
+                        and acct.get("status") == "Active":
                     found = acct
                     break
             if found is not None:

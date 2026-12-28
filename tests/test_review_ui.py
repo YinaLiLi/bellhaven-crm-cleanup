@@ -110,3 +110,12 @@ def test_api_reset_restores_and_clears(mock_crm, tmp_path):
     assert body["report"]["accounts_restored"] >= 1
     assert client.get_account(acct_id) == before
     assert decisions_mod.load_decisions(paths["decisions_path"]) == {}
+
+
+def test_ui_reset_handler_surfaces_rebuild_error():
+    """Regression (review 2.6): when the reset lands but the proposal
+    rebuild fails, the API returns ok with a rebuild_error field;
+    the page must branch on it instead of announcing success."""
+    html = (ROOT / "src" / "review" / "ui.html").read_text(
+        encoding="utf-8")
+    assert "rebuild_error" in html

@@ -286,6 +286,14 @@ function doReset() {
   fetch("/api/reset", {method: "POST"})
     .then(r => r.json()).then(res => {
       if (!res.ok) { alert(res.error || "Reset failed."); return; }
+      if (res.rebuild_error) {
+        alert("The CRM was reset, but the proposals could NOT be "
+          + "rebuilt: " + res.rebuild_error
+          + " Do not approve anything from the current list; "
+          + "re-run the pipeline before reviewing.");
+        location.reload();
+        return;
+      }
       alert("CRM reset: " + res.report.accounts_restored
         + " accounts restored, " + res.report.accounts_neutralized
         + " created accounts inactivated, "

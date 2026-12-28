@@ -243,3 +243,59 @@ def test_chow_apply_creates_the_contact_on_the_new_account(mock_crm):
     apply_proposal(client, proposal)  # idempotent: still one contact
     contacts = client.list_contacts(account_id=created["id"])
     assert len(contacts) == 1
+
+
+def test_create_does_not_reuse_inactive_account(mock_crm, tmp_path):
+    """Regression (review 2.2): the already-created check must only
+    reuse an Active account. An Inactive namesake - e.g. a leftover
+    a reset inactivated - is not the store the website lists."""
+    client, _, _ = mock_crm
+    _, _, props = _build(tmp_path, client)
+    create = _by_problem(props, "missing_in_crm")[0]
+    first = apply_proposal(client, create)["created"]
+    client.update_account(first["id"], {"status": "Inactive"})
+    second = apply_proposal(client, create)["created"]
+    assert second["id"] != first["id"]
+    assert second["status"] == "Active"
+    # The Active account is reused from here on: no third copy.
+    third = apply_proposal(client, create)
+    assert third.get("already_applied") is True
+
+
+def test_chow_retry_completes_contact_after_partial_run(mock_crm):
+    """Regression (review 2.3): if a first CHOW run created the
+    replacement and set the link but died before the contact step,
+    re-approving must finish the remaining actions instead of
+    returning already_applied at the link check."""
+    client, _golden, _accounts = mock_crm
+    accounts = client.list_accounts()
+    old = next(a for a in accounts if a.get("lifetime_revenue"))
+    new_fields = {
+        "name": "Brand New Facility", "street": "1 New Way",
+        "city": "Nowhere", "state": "OH", "zip": "44000",
+        "parent_id": old["parent_id"], "status": "Active",
+        "lifetime_revenue": 0, "outstanding_ar": 0}
+    proposal = {
+        "id": "chow-partial-retry", "problem": "needs_fix",
+        "match": {"account_id": old["id"],
+                  "account": {"parent_id": old["parent_id"]}},
+        "actions": [
+            {"op": "create", "fields": new_fields},
+            {"op": "update", "account_id": old["id"],
+             "set": {"chow_current_account": [
+                 old.get("chow_current_account"), "$created"]}},
+            {"op": "create_contact", "fields": {
+                "account_id": "$created", "name": "New Admin",
+                "title": "Administrator", "email": "", "phone": "",
+                "is_active": True}}],
+        "rule_notes": []}
+    # The partial state: replacement created, link set, no contact.
+    created = client.create_account(new_fields)
+    client.update_account(old["id"],
+                          {"chow_current_account": created["id"]})
+    apply_proposal(client, proposal)
+    contacts = client.list_contacts(account_id=created["id"])
+    assert [c["name"] for c in contacts] == ["New Admin"]
+    same_name = [a for a in client.list_accounts()
+                 if a["name"] == "Brand New Facility"]
+    assert len(same_name) == 1
