@@ -262,19 +262,16 @@ def build_proposals(classified: list[dict],
                      "phone": loc.get("phone") or "",
                      "care_type": (loc.get("care_offerings") or [""])[0],
                      "status": "Active",
-                     "note": ("Created by CRM cleanup: this community "
-                              "is listed on the Bellhaven website "
-                              f"({loc['source_url']}) but had no CRM "
-                              "account."),
+                     "note": ("Created by CRM cleanup: on the "
+                              "website, no CRM account existed."),
                      "lifetime_revenue": 0, "outstanding_ar": 0,
                      "duplicate_of_account": None,
                      "chow_current_account": None,
                  })], [])
 
         elif cls == "crm_only":
-            note = ("Inactivated by CRM cleanup: this account is "
-                    "under the Bellhaven parent but the facility is "
-                    "not listed on the Bellhaven website.")
+            note = ("Inactivated by CRM cleanup: not on the "
+                    "Bellhaven website.")
             emit(entry, "not_on_website",
                  [_update(acct["id"], {
                      "status": [acct["status"], "Inactive"],

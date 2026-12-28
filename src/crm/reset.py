@@ -24,8 +24,7 @@ ACCOUNT_FIELDS = (
 )
 CONTACT_FIELDS = ("account_id", "name", "title", "email", "phone",
                   "is_active")
-RESET_NOTE = ("Inactivated by CRM reset: this record was created by "
-              "a cleanup run and the API has no delete.")
+RESET_NOTE = "Created by a cleanup run; inactivated on reset."
 
 
 def _plain_accounts(records):

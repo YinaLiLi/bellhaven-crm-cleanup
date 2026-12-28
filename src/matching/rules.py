@@ -63,12 +63,8 @@ def plan_reparent(account: dict, correct_parent_id: str,
             "parent_id": correct_parent_id,
             "status": account.get("status") or "Active",
             "note": (
-                "Created by CRM cleanup (CHOW): this facility's account "
-                f"moved from parent {account.get('parent_id')} to "
-                f"{correct_parent_id}. The previous account "
-                f"({account.get('id')}) has revenue history and "
-                "outstanding AR, so it is preserved for billing and "
-                "points here via chow_current_account."),
+                f"CHOW replacement for {account.get('id')} "
+                "(has revenue + AR; old account kept for billing)."),
             "lifetime_revenue": 0,
             "outstanding_ar": 0,
             "duplicate_of_account": None,
@@ -111,10 +107,7 @@ def plan_duplicate(survivor: dict, loser: dict) -> dict:
             "duplicate_of_account": survivor.get("id"),
             "status": "Inactive",
             "note": (
-                "Marked duplicate of account "
-                f"{survivor.get('id')} ({survivor.get('name')}) by CRM "
-                "cleanup: same facility, same address. The surviving "
-                "account carries the history; this copy is inactivated "
-                "because the API has no merge or delete."),
+                f"Duplicate of {survivor.get('id')}; inactivated "
+                "(no merge/delete in API)."),
         },
     }
