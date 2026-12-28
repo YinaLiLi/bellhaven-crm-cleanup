@@ -24,7 +24,7 @@ ACCOUNT_FIELDS = (
 )
 CONTACT_FIELDS = ("account_id", "name", "title", "email", "phone",
                   "is_active")
-RESET_NOTE = "Created by the review system; inactivated on reset."
+RESET_NOTE = "Created by Admin 01; inactivated on reset."
 
 
 def _plain_accounts(records):

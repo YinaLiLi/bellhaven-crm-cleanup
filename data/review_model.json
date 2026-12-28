@@ -477,12 +477,12 @@
             "cityline": "Marietta, OH 45750",
             "contact": "Rosa Dietz",
             "name": "Bellhaven of Marietta",
-            "note": "CHOW replacement for 001A34WFSUYHCRBLFT (has revenue + AR; old account kept for billing).",
+            "note": "Created by Admin 01 (CHOW replacement for 001A34WFSUYHCRBLFT; old account kept for billing).",
             "parent": "Bellhaven Senior Living (Parent Account)",
             "phone": "(614) 337-1967",
             "street": "805 Colegate Dr"
           },
-          "id": "bd95174d34806737",
+          "id": "e5446d51c6d29094",
           "notes": "account has revenue history and outstanding AR > 0, so the brief's CHOW rule applies: the old account is preserved, a new account is created under the correct parent, and the old account links to it via chow_current_account The website's administrator is created as a contact on the NEW account; the old account's contacts are left exactly as they are.",
           "title": "Fix parent (CHOW)"
         }
@@ -854,12 +854,12 @@
             "cityline": "Tiffin, OH 44883",
             "contact": "Walt Osei",
             "name": "Bellhaven of Tiffin",
-            "note": "CHOW replacement for 001U6RW32TY0WSXZZB (has revenue + AR; old account kept for billing).",
+            "note": "Created by Admin 01 (CHOW replacement for 001U6RW32TY0WSXZZB; old account kept for billing).",
             "parent": "Bellhaven Senior Living (Parent Account)",
             "phone": "(260) 589-2589",
             "street": "45 St Lawrence Dr"
           },
-          "id": "480f82757a7ac3b5",
+          "id": "8d638d3accfe5962",
           "notes": "account has revenue history and outstanding AR > 0, so the brief's CHOW rule applies: the old account is preserved, a new account is created under the correct parent, and the old account links to it via chow_current_account The website's administrator is created as a contact on the NEW account; the old account's contacts are left exactly as they are.",
           "title": "Fix parent (CHOW)"
         }
@@ -1223,7 +1223,7 @@
         "cityline": "Hudson, OH 44236",
         "dupof": "",
         "id": "",
-        "note": "Created by the review system: on the website, no CRM account existed.",
+        "note": "Created by Admin 01: on the website, no CRM account existed.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(330) 228-4392",
         "revenue": "",
@@ -1237,7 +1237,7 @@
       "items": [
         {
           "changes": {},
-          "id": "701a08a7497fbf1b",
+          "id": "847f902c02e6aa98",
           "notes": "",
           "title": "Create this account in the CRM"
         }
@@ -1256,7 +1256,7 @@
         "cityline": "New Albany, OH 43054",
         "dupof": "",
         "id": "",
-        "note": "Created by the review system: on the website, no CRM account existed.",
+        "note": "Created by Admin 01: on the website, no CRM account existed.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(330) 519-9639",
         "revenue": "",
@@ -1270,7 +1270,7 @@
       "items": [
         {
           "changes": {},
-          "id": "ffd5dc3dd314f5be",
+          "id": "9535269d6dd08099",
           "notes": "",
           "title": "Create this account in the CRM"
         }
@@ -1289,7 +1289,7 @@
         "cityline": "Ashtabula, OH 44004",
         "dupof": "",
         "id": "",
-        "note": "Created by the review system: on the website, no CRM account existed.",
+        "note": "Created by Admin 01: on the website, no CRM account existed.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(260) 440-4975",
         "revenue": "",
@@ -1303,7 +1303,7 @@
       "items": [
         {
           "changes": {},
-          "id": "1e06bad3dc75a6a6",
+          "id": "94fbe516f80410e8",
           "notes": "",
           "title": "Create this account in the CRM"
         }
@@ -1322,7 +1322,7 @@
         "cityline": "Batavia, OH 45103",
         "dupof": "",
         "id": "",
-        "note": "Created by the review system: on the website, no CRM account existed.",
+        "note": "Created by Admin 01: on the website, no CRM account existed.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(231) 698-3092",
         "revenue": "",
@@ -1336,7 +1336,7 @@
       "items": [
         {
           "changes": {},
-          "id": "953c13d97a44c7ba",
+          "id": "1d20a3c982d3d94d",
           "notes": "",
           "title": "Create this account in the CRM"
         }
@@ -1355,7 +1355,7 @@
         "cityline": "Carlisle, PA 17015",
         "dupof": "",
         "id": "",
-        "note": "Created by the review system: on the website, no CRM account existed.",
+        "note": "Created by Admin 01: on the website, no CRM account existed.",
         "parent": "Bellhaven Senior Living (Parent Account)",
         "phone": "(260) 386-7765",
         "revenue": "",
@@ -1369,7 +1369,7 @@
       "items": [
         {
           "changes": {},
-          "id": "bd5ccf3f90b03421",
+          "id": "31dc27a1d8d7e113",
           "notes": "",
           "title": "Create this account in the CRM"
         }
@@ -1402,10 +1402,10 @@
       "items": [
         {
           "changes": {
-            "note": "Inactivated by the review system: not on the Bellhaven website.",
+            "note": "Inactivated by Admin 01: not on the Bellhaven website.",
             "status": "Inactive"
           },
-          "id": "e295705d98747b6c",
+          "id": "38c3f1e0ccfa490c",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
         }
@@ -1461,10 +1461,10 @@
       "items": [
         {
           "changes": {
-            "note": "Inactivated by the review system: not on the Bellhaven website.",
+            "note": "Inactivated by Admin 01: not on the Bellhaven website.",
             "status": "Inactive"
           },
-          "id": "b96e842dcc0b1aa5",
+          "id": "ad40e86894128ece",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
         }
@@ -1497,10 +1497,10 @@
       "items": [
         {
           "changes": {
-            "note": "Inactivated by the review system: not on the Bellhaven website.",
+            "note": "Inactivated by Admin 01: not on the Bellhaven website.",
             "status": "Inactive"
           },
-          "id": "8dd4d83337614f83",
+          "id": "b4afb831ed908e1c",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
         }
@@ -1545,10 +1545,10 @@
       "items": [
         {
           "changes": {
-            "note": "Inactivated by the review system: not on the Bellhaven website.",
+            "note": "Inactivated by Admin 01: not on the Bellhaven website.",
             "status": "Inactive"
           },
-          "id": "5bbbe4c02757c8e3",
+          "id": "4eb8308a096ba2f0",
           "notes": "",
           "title": "Not on the website - set status to Inactive"
         }
@@ -1594,10 +1594,10 @@
         {
           "changes": {
             "dupof": "Bellhaven of Owosso (001EGU7BMJ942ZTRE6)",
-            "note": "Duplicate of 001EGU7BMJ942ZTRE6; inactivated (no merge/delete in API).",
+            "note": "Duplicate of 001EGU7BMJ942ZTRE6; inactivated by Admin 01 (no merge/delete in API).",
             "status": "Inactive"
           },
-          "id": "1555bd5e42bfae1f",
+          "id": "6f86abd71513f7f8",
           "notes": "",
           "title": "Duplicate of Bellhaven of Owosso (001EGU7BMJ942ZTRE6) - mark as duplicate and set Inactive"
         }
