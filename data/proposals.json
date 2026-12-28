@@ -2440,151 +2440,11 @@
         "fields": {
           "care_type": "Short-Term Rehabilitation & Nursing",
           "chow_current_account": null,
-          "city": "Batavia",
-          "duplicate_of_account": null,
-          "lifetime_revenue": 0,
-          "name": "Bellhaven of Batavia",
-          "note": "Created by CRM cleanup: on the website, no CRM account existed.",
-          "outstanding_ar": 0,
-          "parent_id": "0015QAPLGS3FVYEEEM",
-          "phone": "(231) 698-3092",
-          "state": "OH",
-          "status": "Active",
-          "street": "2000 Hospital Dr",
-          "zip": "45103"
-        },
-        "op": "create"
-      }
-    ],
-    "id": "091853b58c838270",
-    "match": {
-      "account": null,
-      "account_id": null,
-      "band": null,
-      "comparison": null,
-      "location": {
-        "address_raw": "2000 Hospital Dr\nBatavia, OH 45103",
-        "administrator": "Elaine Lindqvist",
-        "care_offerings": [
-          "Short-Term Rehabilitation & Nursing"
-        ],
-        "city": "Batavia",
-        "name": "Bellhaven of Batavia",
-        "name_key": "bellhaven of batavia",
-        "phone": "(231) 698-3092",
-        "slug": "bellhaven-of-batavia",
-        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-batavia",
-        "state": "OH",
-        "street": "2000 Hospital Dr",
-        "zip": "45103",
-        "zip4": null
-      },
-      "survivor_id": null
-    },
-    "problem": "missing_in_crm",
-    "rule_notes": []
-  },
-  {
-    "actions": [
-      {
-        "fields": {
-          "care_type": "Assisted Living",
-          "chow_current_account": null,
-          "city": "Hudson",
-          "duplicate_of_account": null,
-          "lifetime_revenue": 0,
-          "name": "Amberly Manor",
-          "note": "Created by CRM cleanup: on the website, no CRM account existed.",
-          "outstanding_ar": 0,
-          "parent_id": "0015QAPLGS3FVYEEEM",
-          "phone": "(330) 228-4392",
-          "state": "OH",
-          "status": "Active",
-          "street": "4390 Darrow Rd",
-          "zip": "44236"
-        },
-        "op": "create"
-      }
-    ],
-    "id": "20f196ce6b6317cd",
-    "match": {
-      "account": null,
-      "account_id": null,
-      "band": null,
-      "comparison": null,
-      "location": {
-        "address_raw": "4390 Darrow Rd\nHudson, OH 44236",
-        "administrator": "Tom Trent",
-        "care_offerings": [
-          "Assisted Living"
-        ],
-        "city": "Hudson",
-        "name": "Amberly Manor",
-        "name_key": "amberly manor",
-        "phone": "(330) 228-4392",
-        "slug": "amberly-manor",
-        "source_url": "https://analyst-assessment-production.up.railway.app/communities/amberly-manor",
-        "state": "OH",
-        "street": "4390 Darrow Rd",
-        "zip": "44236",
-        "zip4": null
-      },
-      "survivor_id": null
-    },
-    "problem": "missing_in_crm",
-    "rule_notes": []
-  },
-  {
-    "actions": [
-      {
-        "account_id": "001SXSF4ELF0Z2LGDM",
-        "op": "update",
-        "set": {
-          "note": [
-            "",
-            "Inactivated by CRM cleanup: not on the Bellhaven website."
-          ],
-          "status": [
-            "Active",
-            "Inactive"
-          ]
-        }
-      }
-    ],
-    "id": "2aa1743c9a1cc75b",
-    "match": {
-      "account": {
-        "city": "Sandusky",
-        "id": "001SXSF4ELF0Z2LGDM",
-        "lifetime_revenue": 130000,
-        "name": "Bellhaven of Sandusky",
-        "outstanding_ar": 5200,
-        "parent_id": "0015QAPLGS3FVYEEEM",
-        "state": "OH",
-        "status": "Active",
-        "street": "2715 Columbus Ave",
-        "zip": "44870"
-      },
-      "account_id": "001SXSF4ELF0Z2LGDM",
-      "band": null,
-      "comparison": null,
-      "location": null,
-      "survivor_id": null
-    },
-    "problem": "not_on_website",
-    "rule_notes": []
-  },
-  {
-    "actions": [
-      {
-        "fields": {
-          "care_type": "Short-Term Rehabilitation & Nursing",
-          "chow_current_account": null,
           "city": "Ashtabula",
           "duplicate_of_account": null,
           "lifetime_revenue": 0,
           "name": "Bellhaven of Ashtabula",
-          "note": "Created by CRM cleanup: on the website, no CRM account existed.",
+          "note": "Created by the review system: on the website, no CRM account existed.",
           "outstanding_ar": 0,
           "parent_id": "0015QAPLGS3FVYEEEM",
           "phone": "(260) 440-4975",
@@ -2596,7 +2456,7 @@
         "op": "create"
       }
     ],
-    "id": "46df1b5f5120db49",
+    "id": "1e06bad3dc75a6a6",
     "match": {
       "account": null,
       "account_id": null,
@@ -2627,12 +2487,12 @@
   {
     "actions": [
       {
-        "account_id": "001NXP9X46CWEPSLSV",
+        "account_id": "001SXSF4ELF0Z2LGDM",
         "op": "update",
         "set": {
           "note": [
             "",
-            "Inactivated by CRM cleanup: not on the Bellhaven website."
+            "Inactivated by the review system: not on the Bellhaven website."
           ],
           "status": [
             "Active",
@@ -2641,21 +2501,21 @@
         }
       }
     ],
-    "id": "4a90c2d95cc6fd5e",
+    "id": "5bbbe4c02757c8e3",
     "match": {
       "account": {
-        "city": "Ashtabula",
-        "id": "001NXP9X46CWEPSLSV",
-        "lifetime_revenue": 0,
-        "name": "Bellhaven of Ashtabula",
-        "outstanding_ar": 0,
+        "city": "Sandusky",
+        "id": "001SXSF4ELF0Z2LGDM",
+        "lifetime_revenue": 130000,
+        "name": "Bellhaven of Sandusky",
+        "outstanding_ar": 5200,
         "parent_id": "0015QAPLGS3FVYEEEM",
         "state": "OH",
         "status": "Active",
-        "street": "PO Box 517",
-        "zip": "44004"
+        "street": "2715 Columbus Ave",
+        "zip": "44870"
       },
-      "account_id": "001NXP9X46CWEPSLSV",
+      "account_id": "001SXSF4ELF0Z2LGDM",
       "band": null,
       "comparison": null,
       "location": null,
@@ -2667,12 +2527,62 @@
   {
     "actions": [
       {
+        "fields": {
+          "care_type": "Assisted Living",
+          "chow_current_account": null,
+          "city": "Hudson",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Amberly Manor",
+          "note": "Created by the review system: on the website, no CRM account existed.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(330) 228-4392",
+          "state": "OH",
+          "status": "Active",
+          "street": "4390 Darrow Rd",
+          "zip": "44236"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "701a08a7497fbf1b",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "4390 Darrow Rd\nHudson, OH 44236",
+        "administrator": "Tom Trent",
+        "care_offerings": [
+          "Assisted Living"
+        ],
+        "city": "Hudson",
+        "name": "Amberly Manor",
+        "name_key": "amberly manor",
+        "phone": "(330) 228-4392",
+        "slug": "amberly-manor",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/amberly-manor",
+        "state": "OH",
+        "street": "4390 Darrow Rd",
+        "zip": "44236",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
         "account_id": "0016PVXH4B25HWR7QE",
         "op": "update",
         "set": {
           "note": [
             "",
-            "Inactivated by CRM cleanup: not on the Bellhaven website."
+            "Inactivated by the review system: not on the Bellhaven website."
           ],
           "status": [
             "Active",
@@ -2681,7 +2591,7 @@
         }
       }
     ],
-    "id": "ad22c010529dbfed",
+    "id": "8dd4d83337614f83",
     "match": {
       "account": {
         "city": "Coldwater",
@@ -2707,12 +2617,62 @@
   {
     "actions": [
       {
-        "account_id": "00116ETS45BL7DTQP7",
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Batavia",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Batavia",
+          "note": "Created by the review system: on the website, no CRM account existed.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(231) 698-3092",
+          "state": "OH",
+          "status": "Active",
+          "street": "2000 Hospital Dr",
+          "zip": "45103"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "953c13d97a44c7ba",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "2000 Hospital Dr\nBatavia, OH 45103",
+        "administrator": "Elaine Lindqvist",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Batavia",
+        "name": "Bellhaven of Batavia",
+        "name_key": "bellhaven of batavia",
+        "phone": "(231) 698-3092",
+        "slug": "bellhaven-of-batavia",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-batavia",
+        "state": "OH",
+        "street": "2000 Hospital Dr",
+        "zip": "45103",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "001NXP9X46CWEPSLSV",
         "op": "update",
         "set": {
           "note": [
             "",
-            "Inactivated by CRM cleanup: not on the Bellhaven website."
+            "Inactivated by the review system: not on the Bellhaven website."
           ],
           "status": [
             "Active",
@@ -2721,7 +2681,97 @@
         }
       }
     ],
-    "id": "dc9f8bf58a84c61b",
+    "id": "b96e842dcc0b1aa5",
+    "match": {
+      "account": {
+        "city": "Ashtabula",
+        "id": "001NXP9X46CWEPSLSV",
+        "lifetime_revenue": 0,
+        "name": "Bellhaven of Ashtabula",
+        "outstanding_ar": 0,
+        "parent_id": "0015QAPLGS3FVYEEEM",
+        "state": "OH",
+        "status": "Active",
+        "street": "PO Box 517",
+        "zip": "44004"
+      },
+      "account_id": "001NXP9X46CWEPSLSV",
+      "band": null,
+      "comparison": null,
+      "location": null,
+      "survivor_id": null
+    },
+    "problem": "not_on_website",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "fields": {
+          "care_type": "Short-Term Rehabilitation & Nursing",
+          "chow_current_account": null,
+          "city": "Carlisle",
+          "duplicate_of_account": null,
+          "lifetime_revenue": 0,
+          "name": "Bellhaven of Carlisle",
+          "note": "Created by the review system: on the website, no CRM account existed.",
+          "outstanding_ar": 0,
+          "parent_id": "0015QAPLGS3FVYEEEM",
+          "phone": "(260) 386-7765",
+          "state": "PA",
+          "status": "Active",
+          "street": "640 Walnut Bottom Rd",
+          "zip": "17015"
+        },
+        "op": "create"
+      }
+    ],
+    "id": "bd5ccf3f90b03421",
+    "match": {
+      "account": null,
+      "account_id": null,
+      "band": null,
+      "comparison": null,
+      "location": {
+        "address_raw": "640 Walnut Bottom Rd\nCarlisle, PA 17015",
+        "administrator": "Ken Ashby",
+        "care_offerings": [
+          "Short-Term Rehabilitation & Nursing"
+        ],
+        "city": "Carlisle",
+        "name": "Bellhaven of Carlisle",
+        "name_key": "bellhaven of carlisle",
+        "phone": "(260) 386-7765",
+        "slug": "bellhaven-of-carlisle",
+        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-carlisle",
+        "state": "PA",
+        "street": "640 Walnut Bottom Rd",
+        "zip": "17015",
+        "zip4": null
+      },
+      "survivor_id": null
+    },
+    "problem": "missing_in_crm",
+    "rule_notes": []
+  },
+  {
+    "actions": [
+      {
+        "account_id": "00116ETS45BL7DTQP7",
+        "op": "update",
+        "set": {
+          "note": [
+            "",
+            "Inactivated by the review system: not on the Bellhaven website."
+          ],
+          "status": [
+            "Active",
+            "Inactive"
+          ]
+        }
+      }
+    ],
+    "id": "e295705d98747b6c",
     "match": {
       "account": {
         "city": "Alliance",
@@ -2754,7 +2804,7 @@
           "duplicate_of_account": null,
           "lifetime_revenue": 0,
           "name": "Bellhaven at Union Square",
-          "note": "Created by CRM cleanup: on the website, no CRM account existed.",
+          "note": "Created by the review system: on the website, no CRM account existed.",
           "outstanding_ar": 0,
           "parent_id": "0015QAPLGS3FVYEEEM",
           "phone": "(330) 519-9639",
@@ -2766,7 +2816,7 @@
         "op": "create"
       }
     ],
-    "id": "f7e2921185a6a398",
+    "id": "ffd5dc3dd314f5be",
     "match": {
       "account": null,
       "account_id": null,
@@ -2787,56 +2837,6 @@
         "state": "OH",
         "street": "118 Union Square Dr",
         "zip": "43054",
-        "zip4": null
-      },
-      "survivor_id": null
-    },
-    "problem": "missing_in_crm",
-    "rule_notes": []
-  },
-  {
-    "actions": [
-      {
-        "fields": {
-          "care_type": "Short-Term Rehabilitation & Nursing",
-          "chow_current_account": null,
-          "city": "Carlisle",
-          "duplicate_of_account": null,
-          "lifetime_revenue": 0,
-          "name": "Bellhaven of Carlisle",
-          "note": "Created by CRM cleanup: on the website, no CRM account existed.",
-          "outstanding_ar": 0,
-          "parent_id": "0015QAPLGS3FVYEEEM",
-          "phone": "(260) 386-7765",
-          "state": "PA",
-          "status": "Active",
-          "street": "640 Walnut Bottom Rd",
-          "zip": "17015"
-        },
-        "op": "create"
-      }
-    ],
-    "id": "fa64f4012eb5835e",
-    "match": {
-      "account": null,
-      "account_id": null,
-      "band": null,
-      "comparison": null,
-      "location": {
-        "address_raw": "640 Walnut Bottom Rd\nCarlisle, PA 17015",
-        "administrator": "Ken Ashby",
-        "care_offerings": [
-          "Short-Term Rehabilitation & Nursing"
-        ],
-        "city": "Carlisle",
-        "name": "Bellhaven of Carlisle",
-        "name_key": "bellhaven of carlisle",
-        "phone": "(260) 386-7765",
-        "slug": "bellhaven-of-carlisle",
-        "source_url": "https://analyst-assessment-production.up.railway.app/communities/bellhaven-of-carlisle",
-        "state": "PA",
-        "street": "640 Walnut Bottom Rd",
-        "zip": "17015",
         "zip4": null
       },
       "survivor_id": null

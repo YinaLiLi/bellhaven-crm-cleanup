@@ -262,7 +262,7 @@ def build_proposals(classified: list[dict],
                      "phone": loc.get("phone") or "",
                      "care_type": (loc.get("care_offerings") or [""])[0],
                      "status": "Active",
-                     "note": ("Created by CRM cleanup: on the "
+                     "note": ("Created by the review system: on the "
                               "website, no CRM account existed."),
                      "lifetime_revenue": 0, "outstanding_ar": 0,
                      "duplicate_of_account": None,
@@ -270,7 +270,7 @@ def build_proposals(classified: list[dict],
                  })], [])
 
         elif cls == "crm_only":
-            note = ("Inactivated by CRM cleanup: not on the "
+            note = ("Inactivated by the review system: not on the "
                     "Bellhaven website.")
             emit(entry, "not_on_website",
                  [_update(acct["id"], {
