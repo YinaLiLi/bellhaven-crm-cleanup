@@ -419,7 +419,8 @@ function renderDetail(st) {
     : pendN === 1
       ? `<button class="okb" onclick="decide('${pendingItems(st)[0].id}','approved')">&#10003;</button>
          <button class="nob" onclick="decide('${pendingItems(st)[0].id}','rejected')">&#10007;</button>`
-      : "";
+      : `<button class="okb" onclick="decideAll('approved')">&#10003; All</button>
+         <button class="nob" onclick="decideAll('rejected')">&#10007; All</button>`;
   const cAdd = st.items.find(i => i.contact && i.title.startsWith("Add"));
   const cRep = st.items.find(i => i.contact && i.title.startsWith("Replace"));
   const repOk = cRep && decided[cRep.id] === "approved";
