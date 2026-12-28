@@ -172,6 +172,11 @@ def build_stores(proposals, classified, raw_accounts, raw_locations,
                         if _LBL.get(f) and _LBL[f] not in _fields:
                             _fields.append(_LBL[f])
             title = "Fix " + ", ".join(_fields)
+            if _fields == ["status"] and any(
+                    a["op"] == "update"
+                    and a["set"].get("status", [None, None])[1] == "Active"
+                    for a in p["actions"]):
+                title = "Set status to Active"
             item = {"id": p["id"], "title": title, "changes": changes,
                     "notes": " ".join(p.get("rule_notes") or [])}
             if is_chow:

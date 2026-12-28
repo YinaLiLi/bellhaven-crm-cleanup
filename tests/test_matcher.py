@@ -269,3 +269,15 @@ def test_chow_contact_is_created_on_the_new_account():
     assert cc["fields"]["account_id"] == "$created"
     assert cc["fields"]["name"] == "J E"
     assert cc["fields"]["title"] == "Administrator"
+
+
+def test_inactive_account_on_website_is_reactivated():
+    """A facility live on the website whose CRM account is Inactive
+    (e.g. a leftover a reset inactivated) gets a reactivate proposal:
+    the fields all agree, so without it the match would sit silently
+    on a dead account."""
+    classified, props = _run(
+        [_loc()], [_acct(status="Inactive"), prepare_account(PARENT)])
+    assert [c["class"] for c in classified] == ["matched_clean"]
+    assert _problems(props) == ["needs_fix"]
+    assert _update_set(props[0]) == {"status": ["Inactive", "Active"]}

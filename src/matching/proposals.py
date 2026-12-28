@@ -356,6 +356,33 @@ def build_proposals(classified: list[dict],
                                   "needs_fix", actions)
             proposals.append(p)
 
+    # A facility that is on the website but whose CRM account is
+    # Inactive is live in the real world and closed only on paper -
+    # the account may have been inactivated by an earlier cleanup or
+    # a reset. Reactivating it is its own needs_fix proposal, so the
+    # reviewer decides it explicitly instead of the match silently
+    # sitting on a dead account. (A CHOW old account is exempt: it is
+    # preserved exactly as it is.)
+    for entry in classified:
+        if entry["class"] not in ("matched_clean", "matched_fix"):
+            continue
+        plan = entry.get("parent_plan")
+        if plan and plan["action"] == "chow":
+            continue
+        loc, acct = entry["location"], entry["account"]
+        if acct.get("status") == "Inactive":
+            actions = [_update(acct["id"],
+                               {"status": ["Inactive", "Active"]})]
+            p = {"problem": "needs_fix", "match": _match(entry),
+                 "actions": actions,
+                 "rule_notes": ["This facility is on the website, "
+                                "but its CRM account is Inactive; "
+                                "the proposal sets it back to "
+                                "Active."]}
+            p["id"] = proposal_id(loc["slug"], acct["id"],
+                                  "needs_fix", actions)
+            proposals.append(p)
+
     proposals.sort(key=lambda p: (
         _RISK[p["problem"]], _subrisk(p),
         0 if p["match"]["band"] == "possible" else 1,
