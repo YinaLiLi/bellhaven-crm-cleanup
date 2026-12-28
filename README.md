@@ -162,6 +162,18 @@ export BELLHAVEN_CRM_TOKEN=<your token from the assessment start page>
 python -m src.review.app        # http://127.0.0.1:5000
 ```
 
+The same review queue is also available as a terminal app, with the
+same apply path and decisions log:
+
+```bash
+python -m src.review.cli
+```
+
+Each undecided item is shown with the website evidence and the exact
+change; `a` approves just that item (written to the CRM immediately),
+`A` approves the remaining items for that store, `r` rejects, `s`
+skips, `q` quits. Re-running picks up where you left off.
+
 The list groups stores as Needs review (Match with issues / New site /
 Inactive site / Duplicate) and Match. Approving an item writes it to
 the CRM through the API immediately; rejecting writes nothing. Clean
